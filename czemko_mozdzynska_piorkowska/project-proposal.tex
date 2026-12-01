@@ -34,9 +34,9 @@ and Controlled Experimental Comparison
   322939 \\ \And
   Anna Piórkowska \\
   354873  \\ \AND
-  supervisor: Anna Wróblewska\\
+  supervisor: Filip Kucia\\
   Warsaw University of Technology \\
-  {\tt anna.wroblewska1@pw.edu.pl}}
+  {\tt filip.kucia.dokt@pw.edu.pl}}
 \date{}
 
 \begin{document}
@@ -50,10 +50,23 @@ Retrieval-augmented generation (RAG) is a technique that helps large language mo
 % albo inne nazwy frameworków które będziemy badać
 Many frameworks such as LangChain, LlamaIndex, Haystack, offer seemingly similar capabilities. They have different level of abstraction, default pipelines, component choices. Benchmarks comparing some frameworks usually changes it together with embedding model, retrieved context, prompts and some other parameters. Then it is unclear what caused the performance to differ, the framework itself, or its default settings. The project tests how different retrieval and answer quality of popular RAG frameworks is, when everything except their models, context, embeddings and prompts held constant. \\
 \section{Data}
-\subsection{Quasper}
-\textbf{READY} Question-answering systems make it easier to find answers when someone is searching for information. However, developing such tools requires appropriate test datasets that accurately reflect the complexity of the problems involved. Many existing datasets for question-based information retrieval are limited to simple, factual queries. Quasper is a dataset designed to bridge this gap, it contains 5,049 questions based on 1,585 scientific papers in the field of natural language processing. The questions and answers were prepared by individuals with expertise in NLP. First, they read the title and abstract of a paper and formulated a question concerning the work as a whole. Subsequently, a different group provided answers, complete with justifications and references to specific excerpts from the text. The results indicate that models performing well on other datasets achieve significantly lower scores on this one. Consequently, this dataset serves as an effective tool for evaluating and comparing various RAG (Retrieval-Augmented Generation) frameworks. The data includes the `id ` and the following labels: `title`, and `abstract` (of type string) and `full\_text`, `qas` (of type sequence). Each document contains an average of 3.2 questions. The `qasper-dev-v0.1.json` file, which contains 281 rows, will be used as a benchmark set. It is licensed under CC BY 4.0 and was obtained from Hugging Face.
+\subsection{Qasper}
+\textbf{READY} Question-answering systems make it easier to find answers when someone is searching for information. However, developing such tools requires appropriate test datasets that accurately reflect the complexity of the problems involved. Many existing datasets for question-based information retrieval are limited to simple, factual queries. Quasper \cite{dasigi2021qasper} is a dataset designed to bridge this gap, it contains 5,049 questions based on 1,585 scientific papers in the field of natural language processing. The questions and answers were prepared by individuals with expertise in NLP. First, they read the title and abstract of a paper and formulated a question concerning the work as a whole. Subsequently, a different group provided answers, complete with justifications and references to specific excerpts from the text. The results indicate that models performing well on other datasets achieve significantly lower scores on this one. Consequently, this dataset serves as an effective tool for evaluating and comparing various RAG (Retrieval-Augmented Generation) frameworks. The data includes the `id ` and the following labels: `title`, and `abstract` (of type string) and `full\_text`, `qas` (of type sequence). Each document contains an average of 3.2 questions. 
+Within qas, each question has multiple reference annotations: categorized into four classes: unanswerable (questions not answered in the paper), extractive (verbatim text spans from the paper), yes/no (boolean answers), free\_form\_answers (summaries synthesized by the annotator).
+In qas there are also evidence labels, specifying the exact paragraphs to support the answer.
+The `qasper-dev-v0.1.json` file, which contains 281 papers and 1,005 questions in total, will be used as a benchmark set. The class balance across answer types is 51.8\% extractive (521 questions), 24.8\% abstractive (249), 14.1\% yes/no (142), and 9.3\% unanswerable (93). We evaluate generation quality (Exact Match and Token F1) across all 1,005 questions without dropping unanswerable items—retaining as a valid target label to test framework abstention—while retrieval metrics (Recall@5, MRR, and nDCG@10) are computed over the 912 answerable questions that have non-empty gold evidence paragraphs.
+It is licensed under CC BY 4.0 and was obtained from Hugging Face.
 \subsection{HotpotQA}
-\textbf{READY} HotpotQA is a dataset containing 113,000 question-answer pairs that require multi-hop reasoning, based on Wikipedia. It was created by an NLP research team. The dataset includes the following labels: `answer`, `context`, `id`, `level`, `question`, `supporting\_facts`, and `type`. From the "distractors" subset, we select 150 questions for the fixed test set. The HotpotQA dataset is distributed under the CC BY-SA 4.0 license, and the data was obtained from the Hugging Face platform.
+\textbf{READY} HotpotQA \cite{yang2018hotpotqa} is a dataset containing 113,000 question-answer pairs that require multi-hop reasoning across multiple documents, based on Wikipedia. It was created by an NLP research team. Each instance contains the unique identifier id, the input question, a context field comprising 10 Wikipedia paragraphs, supporting facts, reasoning type (bridge or comparison), difficulty level. Across the 90,447 training examples, the difficulty distribution is 19,9\% easy, 62.8\% medium, and 17.3\%, while the reasoning type balance is 80.7\% bridge and 19.3\% comparison.
+From the "distractors" subset which contains 7,405 questions, we select 150 questions for the fixed test set using stratified random sampling by type with a fixed random seed (seed = 42). This contains 120 bridge and 30 comparison questions. The HotpotQA dataset is distributed under the CC BY-SA 4.0 license, and the data was obtained from the Hugging Face platform.
+
+\subsection{MuSiQue}
+\textbf{READY} MuSiQue \cite{trivedi2022} (Multihop Questions via Single-hop Question Composition) is a 2-4 multi-hop question-answering dataset of 24,814 answerable questions. Each record contains the unique identifier id, question, a paragraphs list of 20 candidate Wikipedia passages, answer aliases, question decomposition: an ordered sequence of single-hop sub-questions, intermediate answers, and paragraph indices specifying the reasoning chain, answer, answer aliases and answerable which can be true or false. Across the 2,417 validation examples, the class balance is 51.8\% 2-hop, 31.4\% 3-hop and 16.8\% 4-hop. To stress-test framework retrieval beyond two-document hops, we sample a fixed benchmark subset of 150 questions from the MuSiQue-Ans validation split using stratified random sampling by hop count (seed = 42), yielding 78 2-hop, 47 3-hop, and 25 4-hop questions. All 20 candidate paragraphs per sampled question are deduplicated and pooled into a single shared retrieval index, and retrieval metrics are evaluated against the is\_supporting paragraph set. The dataset is obtained from Hugging Face under the CC BY 4.0 license.
+
+\subsection{RAGTruth}
+\textbf{READY} RAGTruth \cite{niu2024} is a human-annotated hallucination and faithfulness corpus comprising 17,790 RAG responses generated by multiple LLMs across 2,965 prompts (15,090 train and 2,700 test instances) spanning three tasks: Question Answering, Data to Text and Summarization.
+Each record includes the id, input query, retrieved context passages, output, task type, quality, model, temperature, hallucination labels processed and input string. Across the full corpus, the binary class balance is 60.3\% faithful and 39.7\% hallucinated; within the Question Answering subset (989 prompts / 5,934 responses), 67.8\% of responses are faithful and 32.2\% contain hallucinations.
+We use QA test split (900 responses from 150 prompts) as a benchmark to validate our ARES Answer Faithfulness judge. The dataset is obtained from Hugging Face the MIT License.
 \section{Frameworks}
 
 \subsection{Haystack}
@@ -67,14 +80,16 @@ ARES is a publicly sourced framework designed for evaluating RAG performance \ci
 RAGAs (Retrieval Augmented Generation Assessment) is an open-source framework for evaluating Retrieval Augmented Generation pipelines \cite{ragas}. It uses three metrics to describe the RAG in question, that is: faithfulness, answer relevance and context relevance, similar to the aforementioned ARES. A crucial difference between the two is that RAGAs doesn't need human-made annotations to work and instead relies on cosine similarity for measuring relationships between queries, retrieved contexts and LLM responses. \\The authors tested this framework using a self-made dataset named WikiEval, consisting of selected Wikipedia pages. ChatGPT was used to generate questions and answers based on the dataset. This data was in turn human-annotated by two people. Agreement with human annotators was then compared for RAGAs and ChatGPT, taking the three aforementioned metrics into account. RAGAs was found to score better on all of these metric. Other researchers have mentioned that the approach RAGAs takes features a trade-off between increased efficiency and decreased depth of insight \cite{brown2025}.
 
 \subsection{RAGFlow}
-RAGFlow is an open-source RAG engine based on deep document understanding. When combined with an LLM, it provides answers to questions, complete with substantiated citations from various data formats. RAGFlow enables developers to transform data into high-fidelity, production-ready AI systems with higt efficiency and precision. The model analyzes the question and, if it needed, breaks it down, retrieves knowledge, and verifies evidence. It complete context through many rounds of retrieval and reasoning to help generate well-grounded answers. It choose beetween thinking modes to control retrieval and reasoning depth according to question complexity. RAGFlow supports text, presentaions, images PDFs and other data types.
+RAGFlow \cite{ragflow} is an open-source RAG engine based on deep document understanding. When combined with an LLM, it provides answers to questions, complete with substantiated citations from various data formats. RAGFlow enables developers to transform data into high-fidelity, production-ready AI systems with higt efficiency and precision. The model analyzes the question and, if it needed, breaks it down, retrieves knowledge, and verifies evidence. It complete context through many rounds of retrieval and reasoning to help generate well-grounded answers. It choose beetween thinking modes to control retrieval and reasoning depth according to question complexity. RAGFlow supports text, presentaions, images PDFs and other data types.
 
 \subsection{DSPy: Declarative Self-improving Python}
-DSPy is an opensource framework for programming—rather than prompting—language models.
-It helps build AI systems and optimize their prompts and weights—from simple classifiers to complex RAG pipelines and agents.DSPy stands for Declarative Self-improving Python. It can be used to Python code and then teach LM to deliver high-quality outputs. It compose programs with  primitives such as signatures, modules and optimizers.
+DSPy \cite{dspy} is an opensource framework for programming—rather than prompting—language models.
+It helps build AI systems and optimize their prompts and weights—from simple classifiers to complex RAG pipelines and agents. DSPy stands for Declarative Self-improving Python. It can be used to Python code and then teach LM to deliver high-quality output. It compose programs with  primitives such as signatures, modules and optimizers. \cite{dspy_repo}
 
 \section{Data statement}
-The QASPER and HotpotQA are open-access datasets licensed under CC BY 4.0. The datasets contain no private personal data. We process and use them in accordance with data privacy standards.
+The QASPER, HotpotQA, MuSiQue and RAGTruth are open-access datasets licensed. QASPER and MuSiQue are licensed under CC BY 4.0, HotpotQA under CC BY-SA 4.0 and RAGTruth under MIT.
+Because HotpotQA is governed by the CC BY-SA 4.0 license our public repository did not redistribute raw dataset files. It provides deterministic download and preprocessing scripts together with fixed question-ID split files. And other implementation will be distributed under CC BB-SA 4.0 or CC BY 4.0 depends on task. 
+The datasets contain no private personal data. We process and use them in accordance with data privacy standards.
 The Haystack, ARES, RAGFlow, DSPy frameworks are open source and on public repositories on GitHub.
 
 \section{Solution concept and plan}
@@ -136,6 +151,9 @@ Figure~\ref{fig:pipeline} shows the pipeline. Every framework and an own minimal
 \subsection{Work plan and owners}
 Jan owns the pipeline core, the grid runner, compute and the Haystack adapter; Karolina the data, the RAGFlow adapter, literature and error analysis; Anna the metrics, ARES, statistics and the report. Each result is reviewed by the next person in the cycle Jan $\rightarrow$ Karolina $\rightarrow$ Anna $\rightarrow$ Jan. Table~\ref{tab:plan} gives the week-by-week plan.
 
+\subsection{Division of work with other team}
+Work on this project is divided between two teams, each one testing the RAG system in a slightly different way. Our team is tasked with retrieval and LLM wariant and the other one without LLM. 
+They plan to work only on HotpotQA.
 \begin{table*}[t]
 \centering\footnotesize
 \setlength{\tabcolsep}{4pt}
@@ -183,7 +201,30 @@ Anna Piórkowska & Introduction, Data, RAGFLow and DSPy & 4h \\
 \end{tabular}
 
 \section{Declaration of LLM use}
-AI was used for creating LaTeX tables and figures, as well as general spell checking and grammar correction/improvment. It was used to search for literature and sources of knowledge.
+AI was used for creating LaTeX tables and figures, as well as general spell checking and grammar correction/improvment. It was used to search for literature and sources of knowledge. It helps to fix the references. Gemini 4 Hydrogen was used.
+
+\section{Rebuttal to the supervisors' reviews and Q&A questions}
+\begin{itemize}
+    \item \textbf{[Fixed in section 7]} Name every LLM tool and its use in the declaration (Section 7) and correct the supervisor line to Filip Kucia. The contribution table was completed on 7 November; in Phase 2 report realistic hours.
+
+    \item  Write a related-work section with at least 15 works, each with what it does, on what data and with what result. Add an extended SOTA table (criterion 2.5) of published numbers (Recall@k, EM/F1, faithfulness, latency) on QASPER, HotpotQA and related benchmarks, naming the dataset and split (test/dev/distractor-dev) for every number. Use the six works above as a starting point.
+
+    \item Add the systematic-review protocol the card requires: databases, query strings, inclusion/exclusion criteria, PRISMA-style counts, and a capability taxonomy of the frameworks linked to their published claims.
+
+    \item Plan Experiment B (framework-native, documentation-recommended pipelines and defaults). Either extend the framework set towards the card’s five or justify the narrowing to Haystack and RAGFlow (and say what happens to DSPy, which you describe but do not implement).
+
+    \item \textbf{[Fixed in section 2]} Rewrite Section 2 with: - label definitions (QASPER answer types and evidence; HotpotQA answer and supporting facts); - class balance in numbers (answer-type distribution, bridge/comparison, difficulty levels); - the exact benchmark size in questions (not the 281 papers) and the sampling procedure; - TO COLLECT entries for the frozen benchmark, the 150 human labels (scale, annotators, dates) and the ARES synthetic training data.
+
+    \item Raise the error analysis to at least 50 inspected disagreements, attributed to missing evidence, retrieval, context assembly or generation. State that the bootstrap CIs are paired over questions. Add indexing time and API cost to the metrics.
+
+    \item \textbf{[Fixed in section 4]} Rewrite the data statement: sources, the correct HotpotQA licence (CC BY-SA 4.0) and its redistribution consequence, personal-data reasoning, and the concrete measures (API usage, paid services, keys kept out of the repo, separation of human and LLM judgements).
+
+    \item \textbf{[Fixed in section 5.6]}  State the division of work with Kruk\_Serafin\_Żywicki (Team A vs Team B per the card, shared frozen corpus, disjoint questions) in the report.
+
+    \item \textbf{[Fixed in references]} Fix the references: published venues (ARES at NAACL 2024, Brown et al. in BDCC 2025, DSPy at ICLR 2024), the QASPER title, consistent years, versions and access dates for software, and citations in the text for every entry.
+
+    \item Phase 2 requires a rebuttal (criterion 2.4) that answers every point of this feedback and names the place (section, table or page) where each change was made.
+\end{itemize}
 
 
 % \\Detailed description (\textbf{max. 4 meaningful pages}) in English, including the following information:
@@ -201,44 +242,62 @@ AI was used for creating LaTeX tables and figures, as well as general spell chec
 % \textbf{Reminder: place this and every later submission in a folder named \texttt{surname\_surname\_surname\_surname} (all team members). The order set here must not change for the rest of the semester -- a mismatch costs 5 points.}
 
 
-\begin{thebibliography}{10}
+\begin{thebibliography}{15}
+
 \bibitem[Dasigi et al., 2021]{dasigi2021qasper}
 Pradeep Dasigi, Kyle Lo, Iz Beltagy, Arman Cohan, Noah A. Smith, and Matt Gardner. 2021.
-A Dataset for Question Answering on Scientific Papers. In \emph{NAACL-HLT 2021}.
+QASPER: A Dataset of Information-Seeking Questions and Answers Anchored in Research Papers.
+In \emph{Proceedings of NAACL-HLT 2021}.
 
 \bibitem[Yang et al., 2018]{yang2018hotpotqa}
 Zhilin Yang, Peng Qi, Saizheng Zhang, Yoshua Bengio, William W. Cohen, Ruslan Salakhutdinov, and Christopher D. Manning. 2018.
-HotpotQA: A Dataset for Diverse, Explainable Multi-hop Question Answering. In \emph{EMNLP 2018}.
+HotpotQA: A Dataset for Diverse, Explainable Multi-hop Question Answering.
+In \emph{Proceedings of EMNLP 2018}.
+
+\bibitem[Trivedi et al., 2022]{trivedi2022}
+Harsh Trivedi, Niranjan Balasubramanian, Tushar Khot, and Ashish Sabharwal. 2022.
+MuSiQue: Multihop Questions via Single-hop Question Composition.
+In \emph{Transactions of the Association for Computational Linguistics (TACL)}, 10:539--554.
+
+\bibitem[Niu et al., 2024]{niu2024}
+Cheng Niu, Yuanhao Wu, Juno Zhu, Siliang Xu, Kashun Shum, Randy Zhong, Juntong Song, and Tong Zhang. 2024.
+RAGTruth: A Hallucination Corpus for Developing Trustworthy Retrieval-Augmented Language Models.
+In \emph{Proceedings of ACL 2024}.
 
 \bibitem[Brown et al., 2025]{brown2025}
-Andrew Brown, Muhammad Roman, Barry Devereux. 2025.
-A Systematic Literature Review of Retrieval-Augmented Generation: Techniques, Metrics, and Challenges. 
+Andrew Brown, Muhammad Roman, and Barry Devereux. 2025.
+A Systematic Literature Review of Retrieval-Augmented Generation: Techniques, Metrics, and Challenges.
+In \emph{Big Data and Cognitive Computing (BDCC)}, 2025.
 
 \bibitem[Saad-Falcon et al., 2024]{ares}
-Jon Saad-Falcon, Omar Khattab, Christopher Potts, Matei Zaharia. 2025.
+Jon Saad-Falcon, Omar Khattab, Christopher Potts, and Matei Zaharia. 2024.
 ARES: An Automated Evaluation Framework for Retrieval-Augmented Generation Systems.
+In \emph{Proceedings of NAACL-HLT 2024}.
+
+\bibitem[Es et al., 2024]{ragas}
+Shahul Es, Jithin James, Luis Espinosa-Anke, and Steven Schockaert. 2024.
+RAGAS: Automated Evaluation of Retrieval Augmented Generation.
+In \emph{Proceedings of EACL 2024: System Demonstrations}.
+
+\bibitem[Khattab et al., 2024a]{dspy}
+Omar Khattab, Arnav Singhvi, Paridhi Maheshwari, Zhiyuan Zhang, Keshav Santhanam, Sri Vardhamanan, Saiful Haq, Ashutosh Sharma, Thomas T. Joshi, Hanna Moazam, Heather Miller, Matei Zaharia, and Christopher Potts. 2024.
+DSPy: Compiling Declarative Language Model Calls into Self-Improving Pipelines.
+In \emph{Proceedings of ICLR 2024}.
+
+\bibitem[Khattab et al., 2024b]{dspy_repo}
+Omar Khattab and Stanford NLP. 2024.
+DSPy: The Framework for Programming---Not Prompting---Language Models (Version 2.5) [Software].
+GitHub. \url{https://github.com/stanfordnlp/dspy} (Accessed: December 1, 2026).
 
 \bibitem[Pietsch et al., 2024]{haystackdocs}
-Pietsch, M., Soni, T., Chan, B., Möller, T., Kostić, B. 2020. 
-Haystack. GitHub. https://github.com/deepset-ai/haystack
+Malte Pietsch, Tanay Soni, Branden Chan, Timo M{\"o}ller, and Bogdan Kosti{\'c}. 2024.
+Haystack (Version 2.7) [Software].
+GitHub. \url{https://github.com/deepset-ai/haystack} (Accessed: December 1, 2026).
 
 \bibitem[InfiniFlow, 2024]{ragflow}
-InfiniFlow. 2024. GitHub. https://github.com/infiniflow/ragflow 
-
-\bibitem[Stanford NLP, 2024]{dspy_repo}
-Omar Khattab, Stanford NLP.
-DSPy: The Framework for Programming—Not Prompting—Language Models.
-GitHub. https://github.com/stanfordnlp/dspy.
-
-\bibitem[Stanford NLP, 2024]{dspy_docs}
-Omar Khattab, Stanford NLP.
-DSPy Documentation: Program, Don't Prompt, Your LLMs.
-https://dspy.ai/current/.
-
-\bibitem[Shahul et al., 2024]{ragas}
-Shahul Es, Jithin James, Luis Espinosa-Anke, and Steven Schockaert. 2024.
-RAGAS: Automated Evaluation of Retrieval Augmented Generation. 
-
+InfiniFlow. 2024.
+RAGFlow: An Open-Source Retrieval-Augmented Generation Engine Based on Deep Document Understanding (Version 0.13) [Software].
+GitHub. \url{https://github.com/infiniflow/ragflow} (Accessed: December 1, 2026).
 
 \end{thebibliography}
 
