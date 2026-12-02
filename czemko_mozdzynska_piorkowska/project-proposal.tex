@@ -94,16 +94,28 @@ The Haystack, ARES, RAGFlow, DSPy frameworks are open source and on public repos
 
 \section{Solution concept and plan}
 
-\subsection{Hypotheses}
+\subsection{Research question and hypotheses}
+\textbf{Research question.} We compare \emph{RAG frameworks} (the orchestration layer), not retrieval methods: retrieval methods (chunking, retriever, reranker) are factors of the experimental grid, not objects of comparison. The question is: when the generator, embedding model, prompt and data are matched, do retrieval/answer quality, faithfulness and cost still depend on the framework, and how do the results change when each framework is run in its own recommended native configuration instead? The rag-frameworks-benchmark repository compares LangChain, LlamaIndex, Haystack and DSPy with plain Python on one frozen corpus. We add a separation of matched (A) and native (B) configurations, a full configuration grid run with several seeds, paired confidence intervals with an equivalence test, RAGFlow as an engine with its own parser, and an attribution of errors to pipeline stages.
+
+We answer it with two experiments:
 \begin{itemize}
-    \item \textbf{H1:} retrieval helps over a no-retrieval LLM more on Qasper (specialised, long scientific papers) than on HotpotQA (Wikipedia, likely seen in pre-training).
-    \item \textbf{H2:} with a matched configuration (same chunker, embedder, $k$, prompt, generator), differences between frameworks stay within run-to-run spread, and configuration explains more variance than framework identity.
-    \item \textbf{H3:} frameworks differ clearly in cost (latency, memory, tokens) even when quality is equal.
+    \item \textbf{Experiment A (matched configuration):} Haystack and RAGFlow run on the identical grid, with the same chunker, embedder, retriever, reranker, $k$, prompt and generator. The two baselines are not part of the grid: they run fixed, predefined reference configurations (BM25-only RAG: 512-token chunks, $k=5$, no reranker, same prompt and generator; no-retrieval LLM: same prompt and generator without context).
+    \item \textbf{Experiment B (framework-native):} Haystack and RAGFlow each run the pipeline recommended in their documentation with its default components and parameters. Only the questions, the corpus and the generator are shared; the two baselines are run unchanged as reference points. The difference between Experiments B and A measures the effect of using a framework's recommended native configuration instead of the matched one; since B changes several settings at once, and in A the matching of parsing, indexing and integration is imperfect (Section~5.3), we do not attribute the difference to a single component. Differences between frameworks under Experiment A provide evidence about framework orchestration under controlled settings. For every native pipeline we record in the repository the framework version, the selected pipeline, the changes made to connect the shared generator, and a saved configuration file.
 \end{itemize}
 
+\textbf{Hypotheses.}
+\begin{itemize}
+    \item \textbf{H1 (main):} with a matched configuration, differences between the tested frameworks (Haystack and RAGFlow) are (i) practically negligible, i.e. within a pre-specified equivalence margin $\delta$, and (ii) comparable to run-to-run spread, i.e. no larger than the standard deviation over seeds of a single framework; and configuration explains more variance than framework identity (Experiment A). The test is described in Section~5.4.
+    \item \textbf{H2:} the absolute between-framework difference under framework-native configurations (Experiment B) is larger than under the matched configuration (Experiment A). The quantity from A is the mean absolute difference over the grid cells supported by both frameworks; the best cell is reported as a sensitivity check. The statistic is the difference of the two differences, bootstrapped over questions. With a single contrast between two frameworks, H2 is descriptive and is not a general claim about native defaults.
+    \item \textbf{H3:} frameworks differ clearly in cost (indexing time, query latency, peak memory, tokens, API cost) even when quality is equal.
+    \item \textbf{Side result (not part of the research question):} retrieval helps over a no-retrieval LLM more on Qasper (specialised scientific papers) than on HotpotQA (Wikipedia, likely seen in pre-training).
+\end{itemize}
+
+\subsection{Frameworks and scope}
+We implement Haystack and RAGFlow, plus two baselines: a no-retrieval LLM and a BM25-only RAG written without any framework. We narrow the five frameworks of the topic card for three reasons. (i) The project is carried out by three people in eleven weeks, and both frameworks must be run on the full grid with at least 3 seeds in Experiment A and in their native configuration in Experiment B. (ii) LangChain and LlamaIndex are already covered by the other team working on this topic, in a retriever-only comparison on HotpotQA, so implementing them here would duplicate their work. (iii) Haystack (typed, pipeline-based) and RAGFlow (engine with its own document parser and retrieval logic) differ most in their level of abstraction, which makes the comparison informative. DSPy is described in the review and its taxonomy but is not part of the main experiments; an adapter for Experiment B is added in the week-8 buffer of Table~\ref{tab:plan} once all main runs have finished.
 
 \subsection{Pipeline}
-Figure~\ref{fig:pipeline} shows the pipeline. Every framework and an own minimal implementation run on the identical grid of chunk size, retriever, reranker and $k$; corpus, questions, generator and prompt are fixed. Questions come from Qasper and HotpotQA (Section~2). For each dataset, all source documents are pooled into one shared index, so that retrieval is a real search rather than a choice among a few paragraphs. Baselines: a no-retrieval LLM and a BM25-only RAG without any framework.
+Figure~\ref{fig:pipeline} shows the pipeline. Questions come from Qasper and HotpotQA (Sections~2.1 and 2.2); MuSiQue (Section~2.3) is out of scope for the main comparison. RAGTruth is used only to validate the ARES judge, as described in Section~2.4. For each dataset, all source documents are pooled into one shared index, so that retrieval is a real search rather than a choice among a few paragraphs.
 
 \begin{figure*}[t]
 \centering
@@ -125,35 +137,47 @@ Figure~\ref{fig:pipeline} shows the pipeline. Every framework and an own minimal
   \draw[arr] (data.south) -- ++(0,-11mm) -| ([xshift=4mm]eval.south) node[lab,below,pos=0.35]{gold answers};
   \begin{scope}[on background layer]
     \node[draw=gray, dashed, rounded corners, fit=(ret)(gen), inner sep=3mm,
-          label={[font=\scriptsize, gray]above:\emph{run in each framework + own baseline}}] {};
+          label={[font=\scriptsize, gray]above:\emph{run in each framework}}] {};
   \end{scope}
 \end{tikzpicture}
-\caption{Experimental pipeline. The orange stage is varied in a grid; blue stages are fixed. Each framework is run on the identical grid with the same data and metrics. Retrieval metrics use the retrieved chunks, answer metrics, ARES and cost use the generated answers. Baselines (no retrieval, BM25 only) are described in the text.}
+\caption{Experimental pipeline. The orange stage is varied in a grid; blue stages are fixed. Haystack and RAGFlow are run on the identical grid with the same data and metrics. Retrieval metrics use the retrieved chunks, answer metrics, ARES and cost use the generated answers. Baselines (no retrieval, BM25 only) run fixed reference configurations and are described in the text.}
 \label{fig:pipeline}
 \end{figure*}
 
+\textbf{Fixed components} (frozen with the analysis-plan tag before the full grid is launched): generator LLM Qwen2.5-7B-Instruct, run locally (no API calls), decoding temperature 0.2, maximum output length 256 tokens, embedding model BAAI/bge-small-en-v1.5, and one prompt template for all systems in Experiment A (Experiment B uses each framework's native prompt and default components, so these fixed components apply to it only for the generator).
+
+\textbf{Grid:} chunk size $\in\{256, 512, 1024\}$ tokens with 10\% overlap; retriever $\in\{$BM25, dense, hybrid$\}$; reranker $\in\{$none, BAAI/bge-reranker-base$\}$; $k\in\{3, 5, 10\}$, where $k$ is the number of chunks passed to the generator. A framework that does not support a grid cell is reported as ``not supported'' and not silently replaced.
+
+\textbf{Retrieval depth.} Retrieval metrics are computed on a fixed ranked list of the top 10 chunks per question, independent of the $k$ passed to the generator; therefore $k$ changes only the answer, faithfulness and cost metrics. We check in the W4 parity check that RAGFlow lets us extract this ranking; if it exposes a shorter list, its retrieval metrics are computed on that depth and reported as such.
+
+\textbf{What ``matched'' means.} Matching means the specified components and parameters (chunk size and overlap, retriever type, reranker model, $k$, embedder, prompt, generator). Differences that cannot be standardised, in particular document parsing, indexing and integration code, especially in RAGFlow, are documented as part of the framework implementation. Any gap between Experiments A and B therefore includes these differences as well.
+
+\textbf{Seeds.} The prompt and decoding settings are fixed, so a seed changes only: (i) the sampling of the generator (temperature is non-zero, otherwise there is no run-to-run spread to compare frameworks against in H1), (ii) the initialisation of approximate indexes and the ingestion order, and (iii) the resampling in the bootstrap. The question lists are fixed and do not depend on the seed.
+
 \subsection{Metrics}
 \begin{itemize}
-    \item \textbf{Retrieval:} Recall@5 (primary), MRR, nDCG@10.
-    \item \textbf{Answer:} exact match and token F1 (primary).
-    \item \textbf{Faithfulness:} ARES score \cite{ares}, the same evaluator for all frameworks (not Haystack's built-in ones), checked against about 150 items labelled by the team (Cohen's $\kappa$) and used only if $\kappa\ge0.6$.
-    \item \textbf{Cost:} latency, peak memory and tokens per query.
+    \item \textbf{Retrieval:} on the fixed top-10 ranking (Section~5.3): Recall@5 (primary), MRR (mean reciprocal rank), nDCG@10 (normalised discounted cumulative gain).
+    \item \textbf{Answer:} exact match (EM) and token F1 (primary).
+    \item \textbf{Faithfulness:} the ARES answer-faithfulness judge \cite{ares}, the same evaluator for all frameworks (not Haystack's built-in ones). It is used as a zero-training judge: we do not fine-tune it and do not use prediction-powered inference, so no calibration set is needed. It is validated on the RAGTruth QA test split (Section~2.4) against its human hallucination labels, and against 150 system outputs labelled by the team. These 150 items are generated answers (question, retrieved context, answer) sampled, stratified over systems (Haystack, RAGFlow, BM25-only baseline), from the outputs available in W5, i.e. the W4 pilot-grid outputs and the first seed-1 outputs. Both annotators label all 150 items independently as faithful or unfaithful to the retrieved context. ARES is used only if Cohen's $\kappa\ge0.6$ between its output and the human labels, with $\kappa$ also reported between the two annotators. The labels are produced by the team and kept separate from LLM judgements.
+    \item \textbf{Cost:} indexing time, query latency, peak memory, tokens per query and API cost in the currency of the provider (zero for local models, reported explicitly).
     \item \textbf{Aggregation:} macro-average per dataset and split; failures score 0.
-    \item \textbf{Uncertainty:} mean $\pm$ std over at least 3 seeds with 95\% bootstrap confidence intervals; a difference between frameworks is claimed only if the interval excludes 0.
+    \item \textbf{Uncertainty:} mean $\pm$ std over at least 3 seeds with 95\% bootstrap confidence intervals. The bootstrap is \emph{paired over questions}: the same resampled question set is used for every system, and the interval is computed on the per-question difference between two systems. Per-question scores are first averaged over seeds, so the interval covers question variance only; seed variance is reported separately as the standard deviation over seeds, is the reference spread in H1, and is also checked with a two-level bootstrap (seeds, then questions) as a robustness check. A difference between frameworks is claimed only if the interval excludes 0.
+    \item \textbf{Equivalence (H1):} because an interval that contains 0 does not show equivalence, H1 is tested separately. The primary test is aggregated: for each dataset and primary metric (Recall@5, token F1), the per-question difference between the two frameworks is averaged over the grid cells supported by both. The frameworks are called practically equivalent on that metric only if the whole paired 95\% interval lies within $\pm\delta$, with $\delta = 0.02$ fixed in the analysis plan before any results are seen, and the difference is no larger than the standard deviation over seeds; otherwise the result is reported as inconclusive. The four primary tests (two datasets, two metrics) are corrected with the Holm method. Per-cell results are reported descriptively, including the share of cells that are equivalent, and are not used as separate tests.
+    \item \textbf{Variance decomposition (H1):} per dataset and metric, a factorial ANOVA-style decomposition of the score per grid cell and seed, with framework, chunk size, retriever, reranker and $k$ as factors and their two-way interactions with framework; we report eta-squared per factor, with the seed variation as the residual. $k$ is not a factor for retrieval metrics, which do not depend on it. The design is unbalanced where cells are not supported, so type II sums of squares are used. Framework has only two levels, i.e. one degree of freedom, so its eta-squared describes a single contrast and is descriptive.
 \end{itemize}
 
 \subsection{Success deliverables}
 \begin{itemize}
-    \item \textbf{D1:} one reproducible repository running at least 2 frameworks and 2 baselines on at least 2 datasets over the full grid with at least 3 seeds, from which a stranger reproduces one result using the README alone.
-    \item \textbf{D2:} a quantified answer to H1--H3 (effect sizes with intervals), a decision rule (``use a framework / use plain RAG / skip retrieval'') and an error analysis of at least 20 failures grouped into named types.
+    \item \textbf{D1:} one reproducible repository running at least 2 frameworks (full grid in Experiment A, native configuration in Experiment B) and 2 baselines (fixed reference configurations) on at least 2 datasets, with at least 3 seeds, from which a stranger reproduces one result using the README alone.
+    \item \textbf{D2:} a quantified answer to H1--H3 (effect sizes with paired intervals), a decision rule (``use a framework / use plain RAG / skip retrieval'') and an error analysis of at least 50 inspected disagreements between systems. Each disagreement is attributed to exactly one of: missing evidence (the gold evidence is not in the corpus or chunking), retrieval (evidence exists but is not retrieved), context assembly (retrieved but lost in truncation, ordering or reranking) or generation (correct context, wrong answer). Within these classes the failures are grouped into named types.
+    \item \textbf{D3:} the systematic-review protocol (databases, query strings, inclusion/exclusion criteria, PRISMA-style counts) and a capability taxonomy of the frameworks linked to their published claims.
 \end{itemize}
 
 \subsection{Work plan and owners}
-Jan owns the pipeline core, the grid runner, compute and the Haystack adapter; Karolina the data, the RAGFlow adapter, literature and error analysis; Anna the metrics, ARES, statistics and the report. Each result is reviewed by the next person in the cycle Jan $\rightarrow$ Karolina $\rightarrow$ Anna $\rightarrow$ Jan. Table~\ref{tab:plan} gives the week-by-week plan.
+Jan owns the pipeline core, the grid runner, compute and the Haystack adapter; Karolina the data, the RAGFlow adapter, the review protocol and the error analysis; Anna the metrics, ARES, statistics and the report. Each result is reviewed by the next person in the cycle Jan $\rightarrow$ Karolina $\rightarrow$ Anna $\rightarrow$ Jan. Table~\ref{tab:plan} gives the week-by-week plan.
 
-\subsection{Division of work with other team}
-Work on this project is divided between two teams, each one testing the RAG system in a slightly different way. Our team is tasked with retrieval and LLM wariant and the other one without LLM. 
-They plan to work only on HotpotQA.
+The W4 pilot (10\% of the questions, 1 seed, both frameworks) is a feasibility gate. From it we estimate inference time, indexing time, memory and storage for the full grid, and decide what fits before the full runs start. The priority order is fixed in advance: all cells on Qasper first, then HotpotQA; cells that are not finished by the results freeze are reported as incomplete in the same way as unsupported cells.
+
 \begin{table*}[t]
 \centering\footnotesize
 \setlength{\tabcolsep}{4pt}
@@ -165,19 +189,19 @@ W1: 5--11 Nov & repository, config schema, Haystack pipeline end to end on 5 que
 \addlinespace
 W2: 12--18 Nov\newline\textit{18 Nov: mid-term video} & BM25-only baseline; proof of concept: Haystack and BM25 on 50 Qasper questions with token F1 and latency & Qasper evidence-to-chunk mapping, EDA start, literature table & video script and recording; check on a sample of 50 Qasper questions that the shared index retrieves the right paper\\
 \addlinespace
-W3: 19--25 Nov\newline\textit{25 Nov: Q\&A} & no-retrieval baseline; \textbf{budget estimate} (calls, hours, cost) for the full grid & RAGFlow adapter (pair session with Jan) & ARES setup and judge training; rebuttal; draft analysis plan (tests, variance method for H2)\\
+W3: 19--25 Nov\newline\textit{25 Nov: Q\&A} & no-retrieval baseline; \textbf{budget estimate} (calls, hours, cost) for the full grid & RAGFlow adapter (pair session with Jan) & ARES setup (zero-training judge); rebuttal; draft analysis plan (tests, equivalence margin, variance decomposition for H1)\\
 \addlinespace
-W4: 26 Nov--2 Dec\newline\textit{2 Dec: report} & pilot grid (10\% of questions, 1 seed) for both frameworks; runner resumes after failure; README draft & parity check of both frameworks and the own baseline under the matched configuration (H2); EDA report; revised literature & \textbf{freeze analysis plan} (tag in repo: metrics, tests, variance method); report\\
+W4: 26 Nov--2 Dec\newline\textit{2 Dec: report} & pilot grid (10\% of questions, 1 seed) for both frameworks as a feasibility gate (inference time, indexing time, memory, storage); runner resumes after failure; README draft & parity check of both frameworks and the own baseline under the matched configuration (H1), including that RAGFlow returns the top-10 ranking; EDA report; revised literature; review protocol (databases, query strings, inclusion/exclusion criteria) & \textbf{freeze analysis plan} (tag in repo: metrics, tests, variance method); report\\
 \addlinespace
-W5: 3--9 Dec\newline\textit{9 Dec: feedback meeting} & launch the full grid, seed 1, Qasper & sample 150 items for ARES labelling (stratified over frameworks, disjoint from calibration); label & label the same items independently; ARES calibration on the disjoint set\\
+W5: 3--9 Dec\newline\textit{9 Dec: feedback meeting} & launch the full grid (Exp.~A), seed 1, Qasper; Haystack native-config pipeline from its documentation (Exp.~B) & sample 150 system outputs for faithfulness labelling (stratified over systems); label; run the review queries and screen titles and abstracts & label the same 150 outputs independently; ARES validation on RAGTruth QA\\
 \addlinespace
-W6: 10--16 Dec & full grid, seed 1, HotpotQA; first sanity table & error analysis on seed-1 outputs, draft of failure types & $\kappa$ computed; \textbf{gate 16 Dec}: ARES used only if $\kappa\ge0.6$; dry run of the statistics on seed 1\\
+W6: 10--16 Dec & full grid (Exp.~A), seed 1, HotpotQA; first sanity table; Exp.~B run for Haystack, seed 1 & error analysis on seed-1 outputs, draft of failure types; RAGFlow native-config pipeline from its documentation (Exp.~B) & $\kappa$ computed; \textbf{gate 16 Dec}: ARES used only if $\kappa\ge0.6$; dry run of the statistics on seed 1\\
 \addlinespace
-W7: 17--23 Dec & seeds 2--3 launched; cost measurements on an idle machine & at least 20 failures grouped into named types & statistics on seed 1; draft tables and figures for H1--H3\\
+W7: 17--23 Dec & seeds 2--3 launched (Exp.~A); Exp.~B run for RAGFlow, seed 1, then seeds 2--3 for both frameworks; cost measurements on an idle machine & error analysis of at least 20 preliminary failures, with the final analysis covering at least 50 inspected disagreements between systems, attributed to the predefined error categories & statistics on seed 1; draft tables and figures for H1--H3\\
 \addlinespace
-W8: 24--30 Dec & buffer: runs continue unattended, Jan monitors & light drafting, no deadline: related-work text from the literature table & backup for the runs\\
+W8: 24--30 Dec & buffer: runs continue unattended, Jan monitors; DSPy adapter for Exp.~B once all main runs are finished & full-text screening, PRISMA-style counts and capability taxonomy of the frameworks; related-work text from the literature table & backup for the runs\\
 \addlinespace
-W9: 31 Dec--6 Jan\newline\textit{6 Jan: results freeze} & seeds finished, reruns of failures, tag the frozen results & error analysis finalised on the frozen results & final statistics: effect sizes, intervals, decision rule\\
+W9: 31 Dec--6 Jan\newline\textit{6 Jan: results freeze} & seeds finished, reruns of failures, tag the frozen results & error analysis finalised on the frozen results & final statistics: effect sizes, intervals, equivalence tests (H1), Exp.~B vs Exp.~A (H2), decision rule\\
 \addlinespace
 W10: 7--13 Jan\newline\textit{13 Jan: report, video, Q\&A} & final README; stranger test (a classmate reproduces one result); demonstration notebook & final literature, quiz, check of the data statement, error-analysis section & report, slides, video, LLM declaration, contribution table\\
 \addlinespace
@@ -187,6 +211,9 @@ W11: 14--20 Jan\newline\textit{20 Jan: rebuttals} & own answers to final Q\&A & 
 \caption{Weekly plan with named owners, aligned with the course deadlines (in italics). D1 and D2 are due on 13 Jan. Everyone logs hours weekly for the contribution table.}
 \label{tab:plan}
 \end{table*}
+
+\subsection{Division of work with other team}
+The project is conducted in coordination with the Kruk\_Serafin\_Żywicki team, which investigates a complementary aspect of RAG systems. Our team focuses on end-to-end framework comparisons, including retrieval and generation, whereas the other team focuses on retrieval-oriented comparisons without LLM-based generation. Their experiments use HotpotQA. The teams coordinate the use of the shared frozen corpus and ensure that their evaluation questions are disjoint to avoid overlap between results. The final division of responsibilities (Team A and Team B) is agreed upon with the supervisor and documented in the final report.
 
 
 \section{Contribution table}
@@ -201,25 +228,25 @@ Anna Piórkowska & Introduction, Data, RAGFLow and DSPy & 4h \\
 \end{tabular}
 
 \section{Declaration of LLM use}
-AI was used for creating LaTeX tables and figures, as well as general spell checking and grammar correction/improvment. It was used to search for literature and sources of knowledge. It helps to fix the references. Gemini 4 Hydrogen was used.
+AI was used for creating LaTeX tables and figures, as well as general spell checking and grammar correction/improvment. It was used to search for literature and sources of knowledge. It helps to fix the references. Gemini 4 Hydrogen and Claude Sonnet 5.5 were used.
 
 \section{Rebuttal to the supervisors' reviews and Q&A questions}
 \begin{itemize}
     \item \textbf{[Fixed in section 7]} Name every LLM tool and its use in the declaration (Section 7) and correct the supervisor line to Filip Kucia. The contribution table was completed on 7 November; in Phase 2 report realistic hours.
 
-    \item  Write a related-work section with at least 15 works, each with what it does, on what data and with what result. Add an extended SOTA table (criterion 2.5) of published numbers (Recall@k, EM/F1, faithfulness, latency) on QASPER, HotpotQA and related benchmarks, naming the dataset and split (test/dev/distractor-dev) for every number. Use the six works above as a starting point.
+    \item \textbf{[Addressed in Table 1, W4, W8, W10]} Write a related-work section with at least 15 works, each with what it does, on what data and with what result. Add an extended SOTA table (criterion 2.5) of published numbers (Recall@k, EM/F1, faithfulness, latency) on QASPER, HotpotQA and related benchmarks, naming the dataset and split (test/dev/distractor-dev) for every number. Use the six works above as a starting point.
 
-    \item Add the systematic-review protocol the card requires: databases, query strings, inclusion/exclusion criteria, PRISMA-style counts, and a capability taxonomy of the frameworks linked to their published claims.
+    \item \textbf{[Addressed in 5.5 (D3) and Table 1, W4, W5, W8]} Add the systematic-review protocol the card requires: databases, query strings, inclusion/exclusion criteria, PRISMA-style counts, and a capability taxonomy of the frameworks linked to their published claims.
 
-    \item Plan Experiment B (framework-native, documentation-recommended pipelines and defaults). Either extend the framework set towards the card’s five or justify the narrowing to Haystack and RAGFlow (and say what happens to DSPy, which you describe but do not implement).
+    \item \textbf{[Fixed in 5.1, 5.2, 5.3 and Table 1, W5--W9]} Plan Experiment B (framework-native, documentation-recommended pipelines and defaults). Either extend the framework set towards the card's five or justify the narrowing to Haystack and RAGFlow (and say what happens to DSPy, which you describe but do not implement). Experiment B is defined in 5.1 and scheduled in Table 1. The narrowing is justified in 5.2; DSPy is an optional adapter for Experiment B in the week-8 buffer (Table 1, W8).
 
     \item \textbf{[Fixed in section 2]} Rewrite Section 2 with: - label definitions (QASPER answer types and evidence; HotpotQA answer and supporting facts); - class balance in numbers (answer-type distribution, bridge/comparison, difficulty levels); - the exact benchmark size in questions (not the 281 papers) and the sampling procedure; - TO COLLECT entries for the frozen benchmark, the 150 human labels (scale, annotators, dates) and the ARES synthetic training data.
 
-    \item Raise the error analysis to at least 50 inspected disagreements, attributed to missing evidence, retrieval, context assembly or generation. State that the bootstrap CIs are paired over questions. Add indexing time and API cost to the metrics.
+    \item \textbf{[Fixed in 5.4, 5.5 and Table 1, W7]} Raise the error analysis to at least 50 inspected disagreements, attributed to missing evidence, retrieval, context assembly or generation (5.5, D2). State that the bootstrap CIs are paired over questions (5.4, uncertainty). Add indexing time and API cost to the metrics (5.4, cost).
 
     \item \textbf{[Fixed in section 4]} Rewrite the data statement: sources, the correct HotpotQA licence (CC BY-SA 4.0) and its redistribution consequence, personal-data reasoning, and the concrete measures (API usage, paid services, keys kept out of the repo, separation of human and LLM judgements).
 
-    \item \textbf{[Fixed in section 5.6]}  State the division of work with Kruk\_Serafin\_Żywicki (Team A vs Team B per the card, shared frozen corpus, disjoint questions) in the report.
+    \item \textbf{[Fixed in 5.2]} State the division of work with Kruk\_Serafin\_Żywicki (Team A vs Team B per the card, shared frozen corpus, disjoint questions) in the report. Section 5.2 states that LangChain and LlamaIndex are covered by the other team.
 
     \item \textbf{[Fixed in references]} Fix the references: published venues (ARES at NAACL 2024, Brown et al. in BDCC 2025, DSPy at ICLR 2024), the QASPER title, consistent years, versions and access dates for software, and citations in the text for every entry.
 
