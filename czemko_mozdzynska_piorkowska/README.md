@@ -37,11 +37,9 @@ It uses 50 Qasper validation questions (seed 42), BM25 over the pooled index of 
 chunks. It prints the mean token F1, the paper hit rate, the mean reply time, the setup time and the RAM figures,
 and writes `poc_pipeline/poc_predictions.json` (reply, gold answers, token F1, reply time and paper hit for each question).
 
-Expected (reported in the PoC section of the report): `Mean Token F1: 0.2020` and `Hit Rate: 0.4800`
-(24 of 50 questions). The F1 can differ slightly because the model is hosted remotely and its version may change.
-The hit rate does not depend on the LLM. The runtime numbers depend on your machine and network: the report's values
-(about 0.9 s per question including network, 11.5 s setup, peak process RAM about 233 MB) come from a laptop with an
-Intel i7-8550U and 16 GB RAM. The LLM runs remotely, so these are client-side time and memory only.
+Best value (reported in the PoC section of the report): `Mean Token F1: 0.2011` and `Hit Rate: 0.4800`
+(24 of 50 questions). When re-running the code the F1 can differ slightly because the LLM model introduces a non-deterministic element to the pipeline. Along the source code there are two summary files: `poc_summary_02011.json` and `poc_predicitons_02011.json`. They provide the results output directly by the program and provide a basis for exact reproducibility of some of the metrics.
+Since the hit rate does not depend on the LLM its value will stay exactly the same on a re-run. The exact runtime numbers are also subject to change and depend on your machine and network: the report's values (about 0.9 s per question including network, 11.5 s setup, peak process RAM about 233 MB) come from a laptop with an Intel i7-8550U and 16 GB RAM. The LLM runs remotely, so these are client-side time and memory only.
 
 A local alternative to the API is Ollama with `OllamaChatGenerator` (see the comment in `pipeline.py`).
 
