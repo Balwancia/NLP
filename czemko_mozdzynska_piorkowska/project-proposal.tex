@@ -51,7 +51,7 @@ and Controlled Experimental Comparison
 \vspace{4pt}
 
 \section{Introduction}
-Retrieval-augmented generation (RAG) is a technique that helps large language models to retrieve and incorporate new information from external data sources, that supplement knowledge from the LLM's pre-existing training data. 
+Retrieval-augmented generation (RAG) is a technique that helps large language models to retrieve and incorporate new information from external data sources, that supplement knowledge from the LLM's pre-existing training data \cite{lewis2020rag}. 
 % albo inne nazwy frameworków które będziemy badać
 Many frameworks such as LangChain, LlamaIndex, Haystack, offer seemingly similar capabilities. They have different level of abstraction, default pipelines, component choices. Benchmarks comparing some frameworks usually changes it together with embedding model, retrieved context, prompts and some other parameters. Then it is unclear what caused the performance to differ, the framework itself, or its default settings. The project tests how different retrieval and answer quality of popular RAG frameworks is, when everything except their models, context, embeddings and prompts held constant. \\
 \section{Data}
@@ -260,7 +260,7 @@ The Haystack, ARES, RAGFlow, DSPy frameworks are open source and on public repos
 
 We answer it with two experiments:
 \begin{itemize}
-    \item \textbf{Experiment A (matched configuration):} Haystack and RAGFlow run on the identical grid, with the same chunker, embedder, retriever, reranker, $k$, prompt and generator. The two baselines are not part of the grid: they run fixed, predefined reference configurations (BM25-only RAG: 512-token chunks, $k=5$, no reranker, same prompt and generator; no-retrieval LLM: same prompt and generator without context).
+    \item \textbf{Experiment A (matched configuration):} Haystack and RAGFlow run on the identical grid, with the same chunker, embedder, retriever, reranker, $k$, prompt and generator. The two baselines are not part of the grid: they run fixed, predefined reference configurations (BM25-only RAG: 512-token chunks, $k=5$, no reranker, same prompt and generator; no-retrieval LLM: same prompt and generator without context) \cite{robertson2009bm25}.
     \item \textbf{Experiment B (framework-native):} Haystack and RAGFlow each run the pipeline recommended in their documentation with its default components and parameters. Only the questions, the corpus and the generator are shared; the two baselines are run unchanged as reference points. The difference between Experiments B and A measures the effect of using a framework's recommended native configuration instead of the matched one; since B changes several settings at once, and in A the matching of parsing, indexing and integration is imperfect (Section~5.3), we do not attribute the difference to a single component. Differences between frameworks under Experiment A provide evidence about framework orchestration under controlled settings. For every native pipeline we record in the repository the framework version, the selected pipeline, the changes made to connect the shared generator, and a saved configuration file.
 \end{itemize}
 
@@ -305,9 +305,9 @@ Figure~\ref{fig:pipeline} shows the pipeline. Questions come from Qasper and Hot
 \label{fig:pipeline}
 \end{figure*}
 
-\textbf{Fixed components} (frozen with the analysis-plan tag before the full grid is launched): generator LLM Qwen2.5-7B-Instruct, run locally (no API calls), decoding temperature 0.2, maximum output length 256 tokens, embedding model BAAI/bge-small-en-v1.5, and one prompt template for all systems in Experiment A (Experiment B uses each framework's native prompt and default components, so these fixed components apply to it only for the generator).
+\textbf{Fixed components} (frozen with the analysis-plan tag before the full grid is launched): generator LLM Qwen2.5-7B-Instruct \cite{yang2024qwen25}, run locally (no API calls), decoding temperature 0.2, maximum output length 256 tokens, embedding model BAAI/bge-small-en-v1.5, and one prompt template for all systems in Experiment A (Experiment B uses each framework's native prompt and default components, so these fixed components apply to it only for the generator).
 
-\textbf{Grid:} chunk size $\in\{256, 512, 1024\}$ tokens with 10\% overlap; retriever $\in\{$BM25, dense, hybrid$\}$; reranker $\in\{$none, BAAI/bge-reranker-base$\}$; $k\in\{3, 5, 10\}$, where $k$ is the number of chunks passed to the generator. A framework that does not support a grid cell is reported as ``not supported'' and not silently replaced.
+\textbf{Grid:} chunk size $\in\{256, 512, 1024\}$ tokens with 10\% overlap; retriever $\in\{$BM25, dense, hybrid$\}$\cite{karpukhin2020dpr}; reranker $\in\{$none, BAAI/bge-reranker-base$\}$; $k\in\{3, 5, 10\}$, where $k$ is the number of chunks passed to the generator \cite{xiao2024bge}. A framework that does not support a grid cell is reported as ``not supported'' and not silently replaced.
 
 \textbf{Retrieval depth.} Retrieval metrics are computed on a fixed ranked list of the top 10 chunks per question, independent of the $k$ passed to the generator; therefore $k$ changes only the answer, faithfulness and cost metrics. We check in the W4 parity check that RAGFlow lets us extract this ranking; if it exposes a shorter list, its retrieval metrics are computed on that depth and reported as such.
 
@@ -393,21 +393,21 @@ AI was used for creating LaTeX tables and figures, as well as general spell chec
 
 \section{Rebuttal to the supervisors' reviews and Q\&A questions}
 \begin{itemize}
-    \item \textbf{[Fixed in section 7]} Name every LLM tool and its use in the declaration (Section 7) and correct the supervisor line to Filip Kucia. The contribution table was completed on 7 November; in Phase 2 report realistic hours.
+    \item \textbf{[Fixed in section 8]} Name every LLM tool and its use in the declaration (Section 8) and correct the supervisor line to Filip Kucia. The contribution table was completed on 7 November; in Phase 2 report realistic hours.
 
-    \item \textbf{[Addressed in Table 1, W4, W8, W10]} Write a related-work section with at least 15 works, each with what it does, on what data and with what result. Add an extended SOTA table (criterion 2.5) of published numbers (Recall@k, EM/F1, faithfulness, latency) on QASPER, HotpotQA and related benchmarks, naming the dataset and split (test/dev/distractor-dev) for every number. Use the six works above as a starting point.
+    \item \textbf{[Addressed in Table 2, W4, W8, W10]} Write a related-work section with at least 15 works, each with what it does, on what data and with what result. Add an extended SOTA table (criterion 2.5) of published numbers (Recall@k, EM/F1, faithfulness, latency) on QASPER, HotpotQA and related benchmarks, naming the dataset and split (test/dev/distractor-dev) for every number. Use the six works above as a starting point.
 
-    \item \textbf{[Addressed in section 5.5 (D3) and Table 1, W4, W5, W8]} Add the systematic-review protocol the card requires: databases, query strings, inclusion/exclusion criteria, PRISMA-style counts, and a capability taxonomy of the frameworks linked to their published claims.
+    \item \textbf{[Addressed in section 6.5 (D3) and Table 2, W4, W5, W8]} Add the systematic-review protocol the card requires: databases, query strings, inclusion/exclusion criteria, PRISMA-style counts, and a capability taxonomy of the frameworks linked to their published claims.
 
-    \item \textbf{[Fixed in section 5.1, 5.2, 5.3 and Table 1, W5--W9]} Plan Experiment B (framework-native, documentation-recommended pipelines and defaults). Either extend the framework set towards the card's five or justify the narrowing to Haystack and RAGFlow (and say what happens to DSPy, which you describe but do not implement). Experiment B is defined in 5.1 and scheduled in Table 1. The narrowing is justified in 5.2; DSPy is an optional adapter for Experiment B in the week-8 buffer (Table 1, W8).
+    \item \textbf{[Fixed in section 6.1, 6.2, 6.3 and Table 2, W5--W9]} Plan Experiment B (framework-native, documentation-recommended pipelines and defaults). Either extend the framework set towards the card's five or justify the narrowing to Haystack and RAGFlow (and say what happens to DSPy, which you describe but do not implement). Experiment B is defined in 5.1 and scheduled in Table 1. The narrowing is justified in 5.2; DSPy is an optional adapter for Experiment B in the week-8 buffer (Table 2, W8).
 
     \item \textbf{[Fixed in section 2]} Rewrite Section 2 with: - label definitions (QASPER answer types and evidence; HotpotQA answer and supporting facts); - class balance in numbers (answer-type distribution, bridge/comparison, difficulty levels); - the exact benchmark size in questions (not the 281 papers) and the sampling procedure; - TO COLLECT entries for the frozen benchmark, the 150 human labels (scale, annotators, dates) and the ARES synthetic training data.
 
-    \item \textbf{[Fixed in section 5.4, 5.5 and Table 1, W7]} Raise the error analysis to at least 50 inspected disagreements, attributed to missing evidence, retrieval, context assembly or generation (5.5, D2). State that the bootstrap CIs are paired over questions (5.4, uncertainty). Add indexing time and API cost to the metrics (5.4, cost).
+    \item \textbf{[Fixed in section 6.4, 6.5 and Table 2, W7]} Raise the error analysis to at least 50 inspected disagreements, attributed to missing evidence, retrieval, context assembly or generation (6.5, D2). State that the bootstrap CIs are paired over questions (6.4, uncertainty). Add indexing time and API cost to the metrics (6.4, cost).
 
-    \item \textbf{[Fixed in section 4]} Rewrite the data statement: sources, the correct HotpotQA licence (CC BY-SA 4.0) and its redistribution consequence, personal-data reasoning, and the concrete measures (API usage, paid services, keys kept out of the repo, separation of human and LLM judgements).
+    \item \textbf{[Fixed in section 5]} Rewrite the data statement: sources, the correct HotpotQA licence (CC BY-SA 4.0) and its redistribution consequence, personal-data reasoning, and the concrete measures (API usage, paid services, keys kept out of the repo, separation of human and LLM judgements).
 
-    \item \textbf{[Fixed in 5.2]} State the division of work with Kruk\_Serafin\_Żywicki (Team A vs Team B per the card, shared frozen corpus, disjoint questions) in the report. Section 5.2 states that LangChain and LlamaIndex are covered by the other team.
+    \item \textbf{[Fixed in 6.2]} State the division of work with Kruk\_Serafin\_Żywicki (Team A vs Team B per the card, shared frozen corpus, disjoint questions) in the report. Section 5.2 states that LangChain and LlamaIndex are covered by the other team.
 
     \item \textbf{[Fixed in references]} Fix the references: published venues (ARES at NAACL 2024, Brown et al. in BDCC 2025, DSPy at ICLR 2024), the QASPER title, consistent years, versions and access dates for software, and citations in the text for every entry.
 
@@ -486,6 +486,48 @@ GitHub. \url{https://github.com/deepset-ai/haystack} (Accessed: December 1, 2026
 InfiniFlow. 2024.
 RAGFlow: An Open-Source Retrieval-Augmented Generation Engine Based on Deep Document Understanding (Version 0.13) [Software].
 GitHub. \url{https://github.com/infiniflow/ragflow} (Accessed: December 1, 2026).
+
+\bibitem[\protect\citename{Lewis et al.}2020]{lewis2020rag}
+Patrick Lewis, Ethan Perez, Aleksandra Piktus, Fabio Petroni, Vladimir Karpukhin, Naman Goyal, Heinrich K{\"u}ttler, Mike Lewis, Wen-tau Yih, Tim Rockt{\"a}schel, Sebastian Riedel, and Douwe Kiela.
+\newblock 2020.
+\newblock Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks.
+\newblock In {\em Advances in Neural Information Processing Systems (NeurIPS 2020)}, 33:9459--9474.
+
+\bibitem[\protect\citename{Karpukhin et al.}2020]{karpukhin2020dpr}
+Vladimir Karpukhin, Barlas Oguz, Sewon Min, Patrick Lewis, Ledell Wu, Sergey Edunov, Danqi Chen, and Wen-tau Yih.
+\newblock 2020.
+\newblock Dense Passage Retrieval for Open-Domain Question Answering.
+\newblock In {\em Proceedings of EMNLP 2020}, pages 6769--6781.
+
+\bibitem[\protect\citename{Robertson and Zaragoza}2009]{robertson2009bm25}
+Stephen Robertson and Hugo Zaragoza.
+\newblock 2009.
+\newblock The Probabilistic Relevance Framework: BM25 and Beyond.
+\newblock {\em Foundations and Trends in Information Retrieval}, 3(4):333--389.
+
+\bibitem[\protect\citename{Xiao et al.}2024]{xiao2024bge}
+Shitao Xiao, Zheng Liu, Peitian Zhang, Niklas Muennighoff, Defu Lian, and Jian-Yun Nie.
+\newblock 2024.
+\newblock C-Pack: Packed Resources for General Chinese Embeddings.
+\newblock In {\em Proceedings of the 47th International ACM SIGIR Conference on Research and Development in Information Retrieval (SIGIR 2024)}, pages 641--649.
+
+\bibitem[\protect\citename{Yang et al.}2024]{yang2024qwen25}
+An Yang, Baosong Yang, Beichen Zhang, Binyuan Hui, Bo Zheng, Bowen Yu, Chengyuan Li, Dayiheng Liu, Fei Huang, Haoran Wei, et al.
+\newblock 2024.
+\newblock Qwen2.5 Technical Report.
+\newblock {\em arXiv preprint arXiv:2412.15115}.
+
+\bibitem[\protect\citename{Chen et al.}2024]{chen2024rgb}
+Jiawei Chen, Hongyu Lin, Xianpei Han, and Le Sun.
+\newblock 2024.
+\newblock Benchmarking Large Language Models in Retrieval-Augmented Generation.
+\newblock In {\em Proceedings of the AAAI Conference on Artificial Intelligence (AAAI 2024)}, 38(16):17754--17762.
+
+\bibitem[\protect\citename{Jin et al.}2025]{jin2025flashrag}
+Jiajie Jin, Yutao Zhu, Xinyu Yang, Chenghao Zhang, and Zhicheng Dou.
+\newblock 2025.
+\newblock FlashRAG: A Modular Toolkit for Efficient Retrieval-Augmented Generation Research.
+\newblock In {\em Companion Proceedings of the ACM Web Conference 2025 (WWW Companion '25)}, pages 737--740.
 
 \end{thebibliography}
 
