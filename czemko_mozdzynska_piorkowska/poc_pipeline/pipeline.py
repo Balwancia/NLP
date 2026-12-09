@@ -20,7 +20,30 @@ def rag_pipeline(documents, top_matching=5):
 
     retriever = InMemoryBM25Retriever(document_store=doc_store, top_k=top_matching)
 
-    sys_message = ChatMessage.from_system("You're a scientific QA assistant. Please answer concisely. Please base your answers only on the provided context. If the answer is missing, state so clearly by saying that the context is insufficient.")
+    # sys_message = ChatMessage.from_system("You're a scientific QA assistant. Please answer very concisely - make the answer as short as possible. Please base your answers only on the provided context. If the answer is missing, say that the context is insufficient.")
+    
+    # testing with an llm generated prompt lol - gives better results actually hahah
+    sys_message = ChatMessage.from_system(
+            """You are an extractive scientific QA assistant for the QASPER dataset.
+                Rules:
+                1. Output ONLY the shortest possible answer phrase, entity, number, or "Yes" / "No".
+                2. NEVER write full sentences, explanations, or lead-in phrases (do NOT write "Based on the context...", "The authors used...", or "The answer is...").
+                3. Keep answers under 10 words whenever possible.
+                4. Rely strictly on the provided context. Only if the answer cannot be inferred at all, output exactly: Insufficient context
+
+                Examples:
+                Question: Which stock market sector achieved the best performance?
+                Answer: Energy
+
+                Question: What evaluation metrics were used?
+                Answer: Precision, recall, and F1 score
+
+                Question: Did the authors pre-train the model from scratch?
+                Answer: Yes
+
+                Question: What learning rate was used during fine-tuning?
+                Answer: Insufficient context""")
+    
     user_message = ChatMessage.from_user(
         """
             Context:
@@ -40,7 +63,8 @@ def rag_pipeline(documents, top_matching=5):
     # change the definition below to use Ollama
     llm = HuggingFaceAPIChatGenerator(
         api_type="serverless_inference_api",
-        api_params={"model": "Qwen/Qwen3.5-9B"}
+        api_params={"model": "Qwen/Qwen3.5-9B"},
+        generation_kwargs={"max_tokens": 128, "temperature": 0.0},
     )
 
     pipeline = Pipeline()
