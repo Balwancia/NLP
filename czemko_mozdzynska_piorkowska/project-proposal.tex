@@ -246,6 +246,11 @@ Train vs.\ Eval Question Text Leakage            & 67 (7.135\%)                 
 \caption{Structural comparison between the QASPER validation split (\texttt{dev}, $n = 1{,}005$) and the stratified HotpotQA \texttt{distractor-dev} benchmark sample ($n = 150$, $\text{seed} = 42$): (A)/ distribution of query-to-evidence content-word overlap and (B) median token lengths alongside mean lexical overlap.}
 \end{figure*}
 
+\subsection{Findings from Exploratory Data Analysis}
+Both benchmarks show $0.000\%$ ID and question-text leakage across splits. In QASPER ($281$ papers, $1{,}005$ questions), the $5.21\%\text{--}7.14\%$ normalized question overlap reflects generic domain queries rather than leaked items. The stratified HotpotQA sample ($n = 150$, $\text{seed} = 42$) yields $1{,}489$ unique paragraphs with zero duplicate questions.
+\\
+Token distributions validate our experimental grid: long QASPER papers (median $4{,}858$ BGE tokens) produce $3{,}281$ chunks at size $512$, whereas compact HotpotQA paragraphs (median $115$ tokens) map nearly one-to-one into $1{,}496$ chunks, and $0.00\%$ of gold answers in either dataset exceed the $256$-token output cap. Finally, their complementary roles: QASPER exhibits low lexical overlap (mean $0.418$, with ${\sim}20\%$ zero-overlap queries) and longer answers (median $13$ Qwen2.5 tokens), stressing semantic retrieval and faithfulness, whereas HotpotQA pairs high overlap ($0.835$) with short entity answers ($4$ tokens), isolating two-hop evidence aggregation.
+
 \section{Frameworks}
 
 \subsection{Haystack}
