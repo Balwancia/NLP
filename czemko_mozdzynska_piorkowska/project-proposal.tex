@@ -414,6 +414,71 @@ AI was used for creating LaTeX tables and figures, as well as general spell chec
     \item \textbf{[Done]} Phase 2 requires a rebuttal (criterion 2.4) that answers every point of this feedback and names the place (section, table or page) where each change was made.
 \end{itemize}
 
+\subsection{Q\&A questions from the other teams}
+\begin{itemize}
+
+\item \textbf{Q1: what framework-specific functionality remains different once embedder, retriever, generator and prompt are matched? [Accepted, fixed in 6.3 ``What matched means'' and new Table 4]}
+Four things remain: (i) document parsing and chunk boundaries (RAGFlow's own parser vs.\ Haystack's splitter, and how overlap is implemented); (ii) index and scoring details (BM25 variant and tokenisation, score normalisation, how hybrid results are fused); (iii) reranker integration (input truncation, batching); (iv) prompt assembly (chunk order, separators, whether titles or metadata are included). New Table 4 lists these four, and for each says how it is logged: chunk counts and boundaries per framework, the final prompt dumped for every inspected example, and prompt token counts. A measured gap in Experiment A is attributed to this bundle of implementation differences, not to a single one.
+
+\item \textbf{Q2: which QASPER chunks are relevant when an answer needs evidence from several places? [Fixed in 2.1 and 6.4 ``Retrieval'']}
+For each question the relevant set is the union of the evidence paragraphs of all non-unanswerable annotator answers; a chunk is relevant if it overlaps one of them. Evidence that is only a figure or table is excluded and its count is reported. Recall@5 is the share of evidence paragraphs covered by the top 5 chunks (partial credit); we also report the strict ``all evidence covered'' rate, because it is what a multi-evidence answer needs. HotpotQA is treated the same way with its two supporting paragraphs. MRR and nDCG@10 use the first relevant chunk and binary relevance.
+
+\item \textbf{Q3: what is the fallback if the judge does not reach $\kappa\ge0.6$ by 16 December? [Fixed in 6.4 ``Faithfulness'']}
+Pre-registered rule: if $\kappa<0.6$ on the 150 labelled items, we adjust the judge prompt once, using a separate 50-item labelled development set (not the 150), and recompute. If it is still below 0.6, ARES scores are reported only descriptively and faithfulness is reported from the human labels on the 150 items, with intervals. The primary results (Recall@5, token F1, H1--H3 tests) do not depend on the judge, so this fallback does not change the main conclusions.
+
+\item \textbf{Q4: how is the grid chosen, how many combinations, and how is bias towards a framework avoided? [Fixed in 6.3 ``Grid'']}
+We do not select one configuration: the grid is full factorial, 3 chunk sizes $\times$ 3 retrievers $\times$ 2 rerankers $\times$ 3 values of $k$ = 54 cells per framework (retrieval metrics need only 18, since $k$ does not affect them). With 2 frameworks, 2 datasets and 3 seeds this is at most 648 runs. The values are common literature defaults, fixed before any result in the analysis-plan tag, and not tuned on either framework. Cells a framework does not support, and cells not finished by the results freeze, are reported as such (6.6), in the stated priority order (Qasper first).
+
+\item \textbf{Q5: what difference can 150 HotpotQA and 1,005 QASPER questions detect? [Fixed in 6.4 ``Equivalence'', new power paragraph]}
+(Correction: QASPER has 281 papers but 1,005 questions.) For paired per-question differences with standard deviation $s$, the minimum detectable difference at 5\% significance and 80\% power is about $2.8\,s/\sqrt{n}$. With $s=0.3$ (to be replaced by the value measured in the W4 pilot), this is 0.027 token F1 for $n=1005$ and 0.069 for $n=150$. Showing equivalence within $\delta=0.02$ needs about 860 questions at this $s$, so it is possible on QASPER but not on HotpotQA. \textbf{DECISION:} on HotpotQA use $\delta=0.05$ (needs about 140 questions), or report the result as inconclusive. Seeds do not shrink question-level variance, so the question count limits both.
+
+\item \textbf{Q6: how do you decide whether RAG improves quality and reliability, and whether the cost is worth it? [Fixed in 6.5 D2 decision rule]}
+Quality: paired bootstrap of the token F1 difference between each framework (and the BM25 baseline) and the no-retrieval baseline, per answer type. Reliability: faithfulness and the abstention rate on unanswerable questions. Cost: extra indexing time, latency and tokens per query. Rule fixed in advance: use retrieval if the F1 gain exceeds 0.05 with a paired interval above 0; report the gain per additional second of latency and per 1,000 tokens in a quality--cost plot. \textbf{DECISION:} confirm the 0.05 threshold.
+
+\item \textbf{Q7 and Q10: which generator and why? [Answered in 6.3 ``Fixed components''; added reasons]}
+Qwen2.5-7B-Instruct, run locally, temperature 0.2, at most 256 output tokens. Reasons: open weights, so results are reproducible and there is no API cost or rate limit; local execution lets us measure memory and latency ourselves (H3); and its context window (32k tokens) holds $k=10$ chunks of 1,024 tokens. A single generator is a limitation: conclusions may not transfer to other models. This is now stated in the limitations of 6.5. The PoC used a different model (Qwen3.5-9B through the Hugging Face API, temperature 0); the report now says so, and the PoC is rerun with the fixed generator.
+
+\item \textbf{Q8: how does the retriever know which paper a QASPER question is about in a pooled index? [Accepted, fixed in 6.3 ``Pipeline'' and 6.5 error taxonomy]}
+It does not, and a pooled index mixes retrieval failures with questions that cannot be answered without the paper. Fix: Experiment A on QASPER is run in a \emph{paper-scoped} setting (the index contains only the question's paper), which matches how QASPER was built. A \emph{pooled} setting (281 papers) is run on the reference cell only (BM25, 512, no reranker, $k=5$) as a secondary result, with a sensitivity variant that prepends the paper title to the query. ``Wrong paper retrieved'' is a separate failure category, distinct from ``right paper, wrong chunk''. The PoC already measures the paper hit rate (\texttt{paper\_hit}); its value is reported in the PoC section. \textbf{DECISION:} confirm paper-scoped as primary.
+
+\item \textbf{Q9: what counts as a failed run? [Fixed in 6.4 ``Aggregation'']}
+A failure is a question for which no answer string is produced: a crash, a timeout (120 s per question, to be checked in the pilot) or an empty output. Each is retried up to twice (6.6, W9) before scoring 0. An answer such as ``Insufficient context'' is not a failure: it is a valid abstention, correct for unanswerable questions and wrong otherwise. The failure rate per framework is reported as its own metric.
+
+\item \textbf{Q11: is the DSPy optimiser disabled in the matched experiment? [Accepted; fixed in 6.2, adapter deferred to W8]}
+Yes. DSPy is not in the main experiments. If the adapter is added in the W8 buffer: in Experiment A the optimiser is off and the shared fixed prompt is used; in Experiment B it is on, compiled on a subset of the QASPER training split that is disjoint from the evaluation questions, and the optimisation cost (calls, time) is reported. If time does not allow, DSPy stays a described-only framework.
+
+\item \textbf{Q12: what does a seed change, and does the H1(ii) verdict depend on the temperature? [Accepted, fixed in 6.3 ``Seeds'' and 6.4 ``Equivalence'']}
+A seed changes generator sampling, approximate-index initialisation and ingestion order, and the bootstrap resampling (6.3). Yes, the ``within run-to-run spread'' criterion depends on the temperature, so it is now stated as conditional on $T=0.2$ and checked with a sensitivity run of the reference cell at $T=0$ and $T=0.7$. The equivalence criterion (paired interval inside $\pm\delta$) does not depend on the temperature and remains the primary criterion for H1.
+
+\item \textbf{Q13: are caches cleared or warmed up before timing? [Fixed in 6.4 ``Cost'']}
+Protocol: idle machine, same hardware for all systems; 10 warm-up questions are discarded; model weights stay loaded; cold-start time (model load, first query) and indexing time are reported separately from steady-state latency; each measurement is repeated 3 times and the median is reported. Time is taken with \texttt{perf\_counter}, memory with \texttt{psutil} (peak RSS) and \texttt{torch.cuda.max\_memory\_allocated} for the GPU.
+
+\item \textbf{Q14: is the retrieval-helps-more-on-QASPER result guaranteed by dataset design? [Accepted in part; fixed in 6.1 and 6.2]}
+Yes for the no-retrieval baseline on QASPER: without the paper the question usually cannot be answered. So the statement is demoted from a hypothesis to a descriptive side result. We add a fairer reference, a \emph{full-paper-in-context} baseline (the whole paper, median 4,858 tokens, fits in the context window; for HotpotQA, all 10 distractor-setting paragraphs), which separates ``knowing the paper'' from ``retrieving within it''. Selecting questions ``answerable from memory'' is rejected: we have no reliable label for it.
+
+\item \textbf{Q15: per-answer-type results and handling of unanswerable questions? [Fixed in 6.4 ``Answer'']}
+Token F1 and EM are reported per answer type (extractive, abstractive, yes/no, unanswerable; counts in Table 3). The prompt asks for the shortest possible answer, and mean answer length is reported next to F1, because long abstractive gold answers make F1 a lower bound. Unanswerable: the model gets full credit (F1 = 1) for abstaining on an unanswerable question and 0 for abstaining on an answerable one; abstention precision and recall are reported separately, and overall F1 is given with and without the unanswerable questions.
+
+\item \textbf{Q16: fair memory and latency for RAGFlow (full stack) vs.\ Haystack (library)? [Fixed in 6.4 ``Cost'']}
+Two scopes are reported and labelled: (a) query-time process only; (b) whole system, i.e.\ all services RAGFlow needs (document store, database, cache, object storage containers) summed with \texttt{docker stats}, versus the Haystack process plus its store. Since the generator is shared, time spent in the generator is measured separately and subtracted, giving the framework overhead per query.
+
+\item \textbf{Q17: does the BM25 baseline use the same chunking, $k$ and prompt, and how does it enter the decision rule? [Fixed in 6.2 and 6.5 D2]}
+Yes: 512-token chunks with 10\% overlap, $k=5$, no reranker, same prompt and generator (6.2). It is compared with the framework cell of the same configuration, so the comparison is paired. Decision rule: if the baseline is within $\delta$ of the frameworks on token F1 and cheaper, the recommendation for that dataset is ``use plain RAG''; otherwise a framework is justified for the gain it shows.
+
+\item \textbf{Q18: how is a context assembly error told apart from a generation error? [Fixed in 6.5 D2]}
+For items where the gold evidence is in the retrieved top $k$: it is an \emph{assembly} error if the evidence is missing or damaged in the final prompt that was actually sent (cut by a chunk boundary, truncated, mis-ordered or lost in formatting), which is checked on the stored prompts. It is a \emph{generation} error if the intact evidence is in the prompt and the answer is still wrong or unfaithful. Check: the generator is rerun with only the gold evidence as context; if the answer is then correct, the error was upstream. Both annotators label the 50 items; $\kappa$ is reported.
+
+\item \textbf{Q19: can the effect of a single default be separated from the bundle? [Accepted in part; wording fixed in 6.1, ablation deferred]}
+No, not in the main design: B$-$A measures the bundle of native defaults (and the unmatched parsing and indexing, see 6.3). Experiment A is what isolates orchestration, and the claim in 6.1 is worded accordingly. Deferred to the W8 buffer: if B$-$A is significant, switch the defaults one at a time for the lighter framework (Haystack) to find the main contributor.
+
+\item \textbf{Q20: could the judge favour its own model family or longer answers? [Fixed in 6.4 ``Faithfulness'']}
+The judge model is named in the report and is from a different family than the generator (not Qwen). Because the generator is the same for all systems, self-preference cannot favour one framework; it could only shift absolute scores. For length bias we report the Spearman correlation between answer length and judge score, repeat the comparison within length strata, and check agreement with the human labels separately for short and long answers.
+
+\item \textbf{Q21: if the prompt is identical, is the token count identical? What is measured? [Fixed in 6.4 ``Cost'' and H3]}
+The template is identical in Experiment A, but the number of prompt tokens is not: it depends on the chunks that reach the generator (different boundaries and parsing) and on assembly details. We measure prompt tokens, output tokens and, for indexing, embedding and reranker tokens. In Experiment A, similar token counts are a check that matching worked, and any difference is read as a symptom of the assembly differences in Table 4, not as a cost finding; tokens are a main H3 result only in Experiment B, where prompts differ by design.
+
+\end{itemize}
+
 
 % \\Detailed description (\textbf{max. 4 meaningful pages}) in English, including the following information:
 % \begin{enumerate}
