@@ -15,10 +15,11 @@
 \usepackage{xcolor}
 \usepackage{tikz,booktabs,array}
 \usetikzlibrary{positioning,arrows.meta,fit,backgrounds}
-\usepackage{makecell
+\usepackage{makecell}
 \usepackage{tabularx}
 \usepackage{array}
 \usepackage{graphicx}
+\usepackage{amsmath}
 
 %\setlength\titlebox{5cm}
 
@@ -223,7 +224,7 @@ Train vs.\ Eval Question Text Leakage            & 0                            
 \\
 \begin{figure*}[t]
 \centering
-\includegraphics[width=1\textwidth]{eda_comparison_w4.png}
+\includegraphics[width=1\textwidth]{eda_outputs/eda_comparison_w4.png}
 \caption{Structural comparison between the QASPER validation split (\texttt{dev}, $n = 1{,}005$) and the stratified HotpotQA \texttt{distractor-dev} benchmark sample ($n = 150$, $\text{seed} = 42$): (A)/ distribution of query-to-evidence content-word overlap and (B) median token lengths alongside mean lexical overlap.}
 \end{figure*}
 
@@ -390,7 +391,7 @@ Anna Piórkowska & Introduction, Data, RAGFLow and DSPy & 4h \\
 \section{Declaration of LLM use}
 AI was used for creating LaTeX tables and figures, as well as general spell checking and grammar correction/improvment. It was used to search for literature and sources of knowledge. It helps to fix the references. Gemini 4 Hydrogen and Claude Sonnet 5.5 were used.
 
-\section{Rebuttal to the supervisors' reviews and Q&A questions}
+\section{Rebuttal to the supervisors' reviews and Q\&A questions}
 \begin{itemize}
     \item \textbf{[Fixed in section 7]} Name every LLM tool and its use in the declaration (Section 7) and correct the supervisor line to Filip Kucia. The contribution table was completed on 7 November; in Phase 2 report realistic hours.
 
