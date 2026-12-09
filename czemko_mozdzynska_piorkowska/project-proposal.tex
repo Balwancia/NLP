@@ -53,23 +53,23 @@ and Controlled Experimental Comparison
 \section{Introduction}
 Retrieval-augmented generation (RAG) is a technique that helps large language models to retrieve and incorporate new information from external data sources, that supplement knowledge from the LLM's pre-existing training data \cite{lewis2020rag}. 
 % albo inne nazwy frameworków które będziemy badać
-Many frameworks such as LangChain, LlamaIndex, Haystack, offer seemingly similar capabilities. They have different level of abstraction, default pipelines, component choices. Benchmarks comparing some frameworks usually changes it together with embedding model, retrieved context, prompts and some other parameters. Then it is unclear what caused the performance to differ, the framework itself, or its default settings. The project tests how different retrieval and answer quality of popular RAG frameworks is, when everything except their models, context, embeddings and prompts held constant. \\
+Many frameworks such as LangChain, LlamaIndex, Haystack, offer seemingly similar capabilities. They have different level of abstraction, default pipelines, component choices. Benchmarks comparing some frameworks usually changes it together with embedding model, retrieved context, prompts and some other parameters. Then it is unclear what caused the performance to differ, the framework itself, or its default settings. The project tests how different retrieval and answer quality of popular RAG frameworks is, when everything except their models, context, embeddings and prompts held constant.
 \section{Data}
 \subsection{Qasper}
-\textbf{READY} Question-answering systems make it easier to find answers when someone is searching for information. However, developing such tools requires appropriate test datasets that accurately reflect the complexity of the problems involved. Many existing datasets for question-based information retrieval are limited to simple, factual queries. Quasper \cite{dasigi2021qasper} is a dataset designed to bridge this gap, it contains 5,049 questions based on 1,585 scientific papers in the field of natural language processing. The questions and answers were prepared by individuals with expertise in NLP. First, they read the title and abstract of a paper and formulated a question concerning the work as a whole. Subsequently, a different group provided answers, complete with justifications and references to specific excerpts from the text. The results indicate that models performing well on other datasets achieve significantly lower scores on this one. Consequently, this dataset serves as an effective tool for evaluating and comparing various RAG (Retrieval-Augmented Generation) frameworks. The data includes the `id ` and the following labels: `title`, and `abstract` (of type string) and `full\_text`, `qas` (of type sequence). Each document contains an average of 3.2 questions. 
+Question-answering systems make it easier to find answers when someone is searching for information. However, developing such tools requires appropriate test datasets that accurately reflect the complexity of the problems involved. Many existing datasets for question-based information retrieval are limited to simple, factual queries. Qasper \cite{dasigi2021qasper} is a dataset designed to bridge this gap, it contains 5,049 questions based on 1,585 scientific papers in the field of natural language processing. The questions and answers were prepared by individuals with expertise in NLP. First, they read the title and abstract of a paper and formulated a question concerning the work as a whole. Subsequently, a different group provided answers, complete with justifications and references to specific excerpts from the text. The results indicate that models performing well on other datasets achieve significantly lower scores on this one. Consequently, this dataset serves as an effective tool for evaluating and comparing various RAG (Retrieval-Augmented Generation) frameworks. The data includes the `id ` and the following labels: `title`, and `abstract` (of type string) and `full\_text`, `qas` (of type sequence). Each document contains an average of 3.2 questions. 
 Within qas, each question has multiple reference annotations: categorized into four classes: unanswerable (questions not answered in the paper), extractive (verbatim text spans from the paper), yes/no (boolean answers), free\_form\_answers (summaries synthesized by the annotator).
 In qas there are also evidence labels, specifying the exact paragraphs to support the answer.
 The `qasper-dev-v0.1.json` file, which contains 281 papers and 1,005 questions in total, will be used as a benchmark set. The class balance across answer types is 51.8\% extractive (521 questions), 24.8\% abstractive (249), 14.1\% yes/no (142), and 9.3\% unanswerable (93). We evaluate generation quality (Exact Match and Token F1) across all 1,005 questions without dropping unanswerable items—retaining as a valid target label to test framework abstention—while retrieval metrics (Recall@5, MRR, and nDCG@10) are computed over the 912 answerable questions that have non-empty gold evidence paragraphs.
 It is licensed under CC BY 4.0 and was obtained from Hugging Face.
 \subsection{HotpotQA}
-\textbf{READY} HotpotQA \cite{yang2018hotpotqa} is a dataset containing 113,000 question-answer pairs that require multi-hop reasoning across multiple documents, based on Wikipedia. It was created by an NLP research team. Each instance contains the unique identifier id, the input question, a context field comprising 10 Wikipedia paragraphs, supporting facts, reasoning type (bridge or comparison), difficulty level. Across the 90,447 training examples, the difficulty distribution is 19,9\% easy, 62.8\% medium, and 17.3\%, while the reasoning type balance is 80.7\% bridge and 19.3\% comparison.
+HotpotQA \cite{yang2018hotpotqa} is a dataset containing 113,000 question-answer pairs that require multi-hop reasoning across multiple documents, based on Wikipedia. It was created by an NLP research team. Each instance contains the unique identifier id, the input question, a context field comprising 10 Wikipedia paragraphs, supporting facts, reasoning type (bridge or comparison), difficulty level. Across the 90,447 training examples, the difficulty distribution is 19.9\% easy, 62.8\% medium, and 17.3\% hard, while the reasoning type balance is 80.7\% bridge and 19.3\% comparison.
 From the "distractors" subset which contains 7,405 questions, we select 150 questions for the fixed test set using stratified random sampling by type with a fixed random seed (seed = 42). This contains 120 bridge and 30 comparison questions. The HotpotQA dataset is distributed under the CC BY-SA 4.0 license, and the data was obtained from the Hugging Face platform.
 
 \subsection{MuSiQue}
-\textbf{READY} MuSiQue \cite{trivedi2022} (Multihop Questions via Single-hop Question Composition) is a 2-4 multi-hop question-answering dataset of 24,814 answerable questions. Each record contains the unique identifier id, question, a paragraphs list of 20 candidate Wikipedia passages, answer aliases, question decomposition: an ordered sequence of single-hop sub-questions, intermediate answers, and paragraph indices specifying the reasoning chain, answer, answer aliases and answerable which can be true or false. Across the 2,417 validation examples, the class balance is 51.8\% 2-hop, 31.4\% 3-hop and 16.8\% 4-hop. To stress-test framework retrieval beyond two-document hops, we sample a fixed benchmark subset of 150 questions from the MuSiQue-Ans validation split using stratified random sampling by hop count (seed = 42), yielding 78 2-hop, 47 3-hop, and 25 4-hop questions. All 20 candidate paragraphs per sampled question are deduplicated and pooled into a single shared retrieval index, and retrieval metrics are evaluated against the is\_supporting paragraph set. The dataset is obtained from Hugging Face under the CC BY 4.0 license.
+MuSiQue \cite{trivedi2022} (Multihop Questions via Single-hop Question Composition) is a 2-4 multi-hop question-answering dataset of 24,814 answerable questions. Each record contains the unique identifier id, question, a paragraphs list of 20 candidate Wikipedia passages, answer aliases, question decomposition: an ordered sequence of single-hop sub-questions, intermediate answers, and paragraph indices specifying the reasoning chain, answer, answer aliases and answerable which can be true or false. Across the 2,417 validation examples, the class balance is 51.8\% 2-hop, 31.4\% 3-hop and 16.8\% 4-hop. To stress-test framework retrieval beyond two-document hops, we sample a fixed benchmark subset of 150 questions from the MuSiQue-Ans validation split using stratified random sampling by hop count (seed = 42), yielding 78 2-hop, 47 3-hop, and 25 4-hop questions. All 20 candidate paragraphs per sampled question are deduplicated and pooled into a single shared retrieval index, and retrieval metrics are evaluated against the is\_supporting paragraph set. The dataset is obtained from Hugging Face under the CC BY 4.0 license.
 
 \subsection{RAGTruth}
-\textbf{READY} RAGTruth \cite{niu2024} is a human-annotated hallucination and faithfulness corpus comprising 17,790 RAG responses generated by multiple LLMs across 2,965 prompts (15,090 train and 2,700 test instances) spanning three tasks: Question Answering, Data to Text and Summarization.
+RAGTruth \cite{niu2024} is a human-annotated hallucination and faithfulness corpus comprising 17,790 RAG responses generated by multiple LLMs across 2,965 prompts (15,090 train and 2,700 test instances) spanning three tasks: Question Answering, Data to Text and Summarization.
 Each record includes the id, input query, retrieved context passages, output, task type, quality, model, temperature, hallucination labels processed and input string. Across the full corpus, the binary class balance is 60.3\% faithful and 39.7\% hallucinated; within the Question Answering subset (989 prompts / 5,934 responses), 67.8\% of responses are faithful and 32.2\% contain hallucinations.
 We use QA test split (900 responses from 150 prompts) as a benchmark to validate our ARES Answer Faithfulness judge. The dataset is obtained from Hugging Face the MIT License.
 
@@ -79,10 +79,10 @@ Using specialized scientific literature from QASPER with encyclopedic Wikipedia 
 RAGTruth is included specifically for evaluator validation rather than pipeline benchmarking. Its human-annotated QA hallucination labels provide an unbiased reference to verify that our zero-training ARES faithfulness judge achieves sufficient human agreement before scoring Haystack and RAGFlow outputs.
 
 \section{Exploratory data analysis}
-=== QASPER: LABEL DISTRIBUTION ===
-\begin{tabular}{ |p{2.2cm}|p{1cm}|p{1,2cm}|p{2cm}| } 
+\begin{table*}[t]\centering\small\caption{QASPER label distribution: count, share (\%) and median answer length per answer type.}
+\begin{tabular}{ |p{2.2cm}|p{1cm}|p{1.2cm}|p{2cm}| } 
 \hline
- \textbf{Label} & \textbf{Count} & \textbf{Procent} & \textbf{Median}\\
+ \textbf{Label} & \textbf{Count} & \textbf{Percent} & \textbf{Median}\\
 \hline
 Abstractive  & 264   & 26.3  & 14.0 \\
 Extractive   & 530   & 52.7  & 8.0 \\
@@ -90,26 +90,22 @@ Unanswerable & 95    & 9.5   & 0.0 \\
 Yes/No       & 116   & 11.5  & 1.0 \\
 \hline
 \end{tabular}
-\\
-\\
-\\
-=== QASPER: LENGTH DISTRIBUTION ===
-\begin{tabular}{ |p{2.5cm}|p{2cm}|p{2,5cm}| } 
+\end{table*}
+\begin{table*}[t]\centering\small\caption{QASPER length distribution (median and 95th percentile).}
+\begin{tabular}{ |p{2.5cm}|p{2cm}|p{2.5cm}| } 
 \hline
- \textbf{Unit} & \textbf{Median} & \textbf{Percentyl\_95}\\
+ \textbf{Unit} & \textbf{Median} & \textbf{95th percentile}\\
 \hline
  Full Papers 281    &    3445.0       &       6379.0\\
 Paragraphs 13875    &     63.0        &       175.0\\
   Questions 1005    &       7.0       &         14.0\\
 \hline
 \end{tabular}
-\\
-\\
-\\
-=== QASPER: DUPLICATES AUDIT ===
+\end{table*}
+\begin{table*}[t]\centering\small\caption{QASPER duplicates audit.}
 \begin{tabular}{|p{0.4\linewidth}|p{0.13\linewidth}|p{0.15\linewidth}|p{0.15\linewidth}|}
 \hline
-\textbf{Check} & \textbf{Total items} & \textbf{Duplicate count} & \textbf{Duplicat \%} \\
+\textbf{Check} & \textbf{Total items} & \textbf{Duplicate count} & \textbf{Duplicate (\%)} \\
 \hline
 Papers: duplicate paper ID              & 281    & 0   & 0.00 \\
 Papers: duplicate normalized title      & 281    & 0   & 0.00 \\
@@ -120,10 +116,8 @@ Paragraphs: duplicate within same paper & 13,547 & 74  & 0.55 \\
 Paragraphs: repeated across papers      & 12,921 & 0   & 0.00 \\
 \hline
 \end{tabular}
-\\
-\\
-\\
-== HOTPOTQA: LABEL DISTRIBUTION ==
+\end{table*}
+\begin{table*}[t]\centering\small\caption{HotpotQA label distribution in the 150-question sample.}
 \begin{tabular}{|p{0.20\linewidth}|p{0.13\linewidth}|p{0.12\linewidth}|p{0.13\linewidth}|p{0.18\linewidth}|}
 \hline
 \textbf{Type} & \textbf{Level} & \textbf{Count} & \textbf{Share (\%)} & \textbf{Median Length (words)} \\
@@ -132,10 +126,8 @@ Bridge     & Hard & 120 & 80.0 & 2.0 \\
 Comparison & Hard & 30  & 20.0 & 2.0 \\
 \hline
 \end{tabular}
-\\
-\\
-\\
-== HOTPOTQA: LENGTH DISTRIBUTION ==
+\end{table*}
+\begin{table*}[t]\centering\small\caption{HotpotQA length distribution (words).}
 \begin{tabular}{|p{0.34\linewidth}|p{0.12\linewidth}|p{0.16\linewidth}|p{0.16\linewidth}|}
 \hline
 \textbf{Unit} & \textbf{Count} & \textbf{Median Length (words)} & \textbf{95th Percentile (words)} \\
@@ -145,10 +137,8 @@ Questions                        & 150   & 15.0 & 25.5 \\
 Gold Answers                     & 150   & 2.0  & 6.0 \\
 \hline
 \end{tabular}
-\\
-\\
-\\
-=== HOTPOTQA: DUPLICATES AUDIT ===
+\end{table*}
+\begin{table*}[t]\centering\small\caption{HotpotQA duplicates audit.}
 \begin{tabular}{|p{0.4\linewidth}|p{0.12\linewidth}|p{0.13\linewidth}|p{0.13\linewidth}|}
 \hline
 \textbf{Check} & \textbf{Total items} & \textbf{Duplicate count} & \textbf{Duplicate (\%)} \\
@@ -160,26 +150,21 @@ Context slots: duplicate paragraph across sampled questions    & 1,500 & 11 & 0.
 Context slots: same Wikipedia title with differing text        & 1,489 & 0  & 0.00 \\
 \hline
 \end{tabular}
-\\
-\\
-\\
-== HOTPOTQA: SPLIT LEAKAGE CHECK ==
+\end{table*}
+\begin{table*}[t]\centering\small\caption{HotpotQA split leakage check (training set versus the 150-question sample and versus the full distractor validation set).}
 \begin{tabular}{|p{0.16\linewidth}|p{0.22\linewidth}|p{0.12\linewidth}|p{0.10\linewidth}|p{0.08\linewidth}|p{0.10\linewidth}|}
 \hline
 \textbf{Split pair} & \textbf{Artifact} & \textbf{Split 1 unique} & \textbf{Split 2 unique} & \textbf{Overlap count} & \textbf{Leakage (\%)} \\
 \hline
-Train vs.\ val sample (150) & Question IDs               & 90,45  & 150   & 0   & 0.000  \\
-Train vs.\ val sample (150) & Normalized Question Text   & 90,44  & 150   & 0   & 0.000  \\
-Train vs.\ val sample (150) & Normalized Answer Strings  & 54  & 147   & 61  & 41.497 \\
-Train vs.\ val sample (150) & Wikipedia Paragraph Hashes & 482,01 & 1,489 & 995 & 66.823 \\
-Train vs.\ full val (7,405) & Question IDs               & 90,45  & 7,405 & 0   & 0.000  \\
-Train vs.\ full val (7,405) & Normalized Question Text   & 90,44  & 7,405 & 0   & 0.000  \\
+Train vs.\ val sample (150) & Question IDs               & 90,447  & 150   & 0   & 0.000  \\
+Train vs.\ val sample (150) & Normalized Question Text   & 90,439  & 150   & 0   & 0.000  \\
+Train vs.\ val sample (150) & Normalized Answer Strings  & 52,998 & 147   & 61  & 41.497 \\
+Train vs.\ val sample (150) & Wikipedia Paragraph Hashes & 482,011& 1,489 & 995 & 66.823 \\
+Train vs.\ full val (7,405) & Question IDs               & 90,447  & 7,405 & 0   & 0.000  \\
+Train vs.\ full val (7,405) & Normalized Question Text   & 90,439  & 7,405 & 0   & 0.000  \\
 \hline
 \end{tabular}
-\\
-\\
-\\
-= QASPER: SPLIT LEAKAGE CHECK =
+\end{table*}
 % \scriptsize
 % \setlength{\tabcolsep}{2.8pt}
 \begin{table*}[t]
@@ -212,7 +197,7 @@ Train vs.\ test & Paragraph Hashes     & 43,367 & 18,677 & 5  & 0.027 \\
 \end{table*}
 \begin{table*}[t]
 \centering
-\caption{=== CROSS-DATASET COMPARISON: QASPER VS. HOTPOTQA ===}
+\caption{Cross-dataset comparison: QASPER vs.\ HotpotQA.}
 \label{tab:dataset-comparison}
 \begin{tabular}{|p{0.34\textwidth}|p{0.30\textwidth}|p{0.30\textwidth}|}
 \hline
@@ -234,9 +219,6 @@ Train vs.\ Eval Question Text Leakage            & 67 (7.135\%)                 
 \hline
 \end{tabular}
 \end{table*}
-\\
-\\
-\\
 \begin{figure*}[t]
 \centering
 \includegraphics[width=1\textwidth]{eda_outputs/eda_comparison_w4.png}
@@ -254,14 +236,14 @@ Token distributions validate our experimental grid: long QASPER papers (median $
 Haystack is an open-source framework for building AI agents and RAG applications \cite{haystackdocs}. Its core characteristic is an architecture based on pipelines, which together with components (nodes) and other elements such as Agents provide basis for an observable, clean structure. The connections between components are strongly typed, which further supports that goal. The framework also offers built-in tracing support. It also features its own RAG evaluators while simultaneously supporting adding external ones.
 
 \subsection{ARES: An Automated Evaluation Framework for RAGs}
-ARES is a publicly sourced framework designed for evaluating RAG performance \cite{ares}. The scoring and comparisons it makes grounds for are based on context relevance, answer faithfulness, and answer relevance. ARES uses light-weight LLM judges and prediction-powered inference (PPI). It is designed to rely on synthethic training data and only a small set of human-made annotations. In their work the original researchers have compared ARES to RAGAS and GPT-3.5 Judge. They compared these judges against selected datasets (among them Natural Questions and HotpotQA). Only a couple hundred human-made annotations needed to be used. They found ARES had achieved the most accurate evaluation results of the three RAG judges across all of the explored datasets. Other reviewers have mentioned excellent precision of the framework but also noted that the remaining reliance on human-made annotations might possibly restrict scalability \cite{brown2025}.
+ARES is a publicly sourced framework designed for evaluating RAG performance \cite{ares}. The scoring and comparisons it makes grounds for are based on context relevance, answer faithfulness, and answer relevance. ARES uses light-weight LLM judges and prediction-powered inference (PPI). It is designed to rely on synthetic training data and only a small set of human-made annotations. In their work the original researchers have compared ARES to RAGAS and GPT-3.5 Judge. They compared these judges against selected datasets (among them Natural Questions and HotpotQA). Only a couple hundred human-made annotations needed to be used. They found ARES had achieved the most accurate evaluation results of the three RAG judges across all of the explored datasets. Other reviewers have mentioned excellent precision of the framework but also noted that the remaining reliance on human-made annotations might possibly restrict scalability \cite{brown2025}.
 
 \subsection{RAGAs: Automated Evaluation of Retrieval Augmented Generation}
 
 RAGAs (Retrieval Augmented Generation Assessment) is an open-source framework for evaluating Retrieval Augmented Generation pipelines \cite{ragas}. It uses three metrics to describe the RAG in question, that is: faithfulness, answer relevance and context relevance, similar to the aforementioned ARES. A crucial difference between the two is that RAGAs doesn't need human-made annotations to work and instead relies on cosine similarity for measuring relationships between queries, retrieved contexts and LLM responses. \\The authors tested this framework using a self-made dataset named WikiEval, consisting of selected Wikipedia pages. ChatGPT was used to generate questions and answers based on the dataset. This data was in turn human-annotated by two people. Agreement with human annotators was then compared for RAGAs and ChatGPT, taking the three aforementioned metrics into account. RAGAs was found to score better on all of these metric. Other researchers have mentioned that the approach RAGAs takes features a trade-off between increased efficiency and decreased depth of insight \cite{brown2025}.
 
 \subsection{RAGFlow}
-RAGFlow \cite{ragflow} is an open-source RAG engine based on deep document understanding. When combined with an LLM, it provides answers to questions, complete with substantiated citations from various data formats. RAGFlow enables developers to transform data into high-fidelity, production-ready AI systems with higt efficiency and precision. The model analyzes the question and, if it needed, breaks it down, retrieves knowledge, and verifies evidence. It complete context through many rounds of retrieval and reasoning to help generate well-grounded answers. It choose beetween thinking modes to control retrieval and reasoning depth according to question complexity. RAGFlow supports text, presentaions, images PDFs and other data types.
+RAGFlow \cite{ragflow} is an open-source RAG engine based on deep document understanding. When combined with an LLM, it provides answers to questions, complete with substantiated citations from various data formats. RAGFlow enables developers to transform data into high-fidelity, production-ready AI systems with high efficiency and precision. The model analyzes the question and, if it needed, breaks it down, retrieves knowledge, and verifies evidence. It complete context through many rounds of retrieval and reasoning to help generate well-grounded answers. It choose between thinking modes to control retrieval and reasoning depth according to question complexity. RAGFlow supports text, presentations, images PDFs and other data types.
 
 \subsection{DSPy: Declarative Self-improving Python}
 DSPy \cite{dspy} is an opensource framework for programming—rather than prompting—language models.
@@ -269,7 +251,7 @@ It helps build AI systems and optimize their prompts and weights—from simple c
 
 \section{Data statement}
 The QASPER, HotpotQA, MuSiQue and RAGTruth are open-access datasets licensed. QASPER and MuSiQue are licensed under CC BY 4.0, HotpotQA under CC BY-SA 4.0 and RAGTruth under MIT.
-Because HotpotQA is governed by the CC BY-SA 4.0 license our public repository did not redistribute raw dataset files. It provides deterministic download and preprocessing scripts together with fixed question-ID split files. And other implementation will be distributed under CC BB-SA 4.0 or CC BY 4.0 depends on task. 
+Because HotpotQA is governed by the CC BY-SA 4.0 license our public repository did not redistribute raw dataset files. It provides deterministic download and preprocessing scripts together with fixed question-ID split files. And other implementation will be distributed under CC BY-SA 4.0 or CC BY 4.0 depends on task. 
 The datasets contain no private personal data. We process and use them in accordance with data privacy standards.
 The Haystack, ARES, RAGFlow, DSPy frameworks are open source and on public repositories on GitHub.
 
@@ -393,7 +375,7 @@ W11: 14--20 Jan\newline\textit{20 Jan: rebuttals} & own answers to final Q\&A & 
 \label{tab:plan}
 \end{table*}
 
-\section{Proof od Concept}
+\section{Proof of Concept}
 
 A simple PoC pipeline has been constructed based on our initial ideas. The data it is tested on is 50 questions from the Qasper dataset. It uses BM25 for the retriever part of the pipeline and Qwen3.5-9B as the Generator LLM. The tracked evaluation metrics are the token F1, answer latency and paper hit rate. The hit rate measures if out of the documents retrieved at least one comes from the source paper from which the question originated.
 
@@ -438,7 +420,7 @@ Anna Piórkowska & Introduction, Data, RAGFLow and DSPy & 4h \\
 \end{tabular}
 
 \section{Declaration of LLM use}
-AI was used for creating LaTeX tables and figures, as well as general spell checking and grammar correction/improvment. It was used to search for literature and sources of knowledge. It helps to fix the references. It was also used when looking for the best prompt to give to the LLM in the PoC pipeline. Gemini 4 Hydrogen and Claude Sonnet 5.5 were used.
+AI was used for creating LaTeX tables and figures, as well as general spell checking and grammar correction/improvement. It was used to search for literature and sources of knowledge. It helps to fix the references. It was also used when looking for the best prompt to give to the LLM in the PoC pipeline. Gemini 4 Hydrogen and Claude Sonnet 5.5 were used.
 
 \section{Rebuttal to the supervisors' reviews and Q\&A questions}
 \begin{itemize}
