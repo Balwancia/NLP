@@ -20,6 +20,7 @@
 \usepackage{array}
 \usepackage{graphicx}
 \usepackage{amsmath}
+\usepackage{enumitem}
 
 %\setlength\titlebox{5cm}
 
@@ -395,18 +396,32 @@ W11: 14--20 Jan\newline\textit{20 Jan: rebuttals} & own answers to final Q\&A & 
 
 A simple PoC pipeline has been constructed based on our initial ideas. The data it is tested on is 50 questions from the Qasper dataset. It uses BM25 for the retriever part of the pipeline and Qwen3.5-9B as the Generator LLM. The tracked evaluation metrics are the token F1, answer latency and paper hit rate. The hit rate measures if out of the documents retrieved at least one comes from the source paper from which the question originated.
 
-The best result we have achieved is as follows:
+The best result we have achieved is provided in the table below.
 
-Mean Token F1: 0.2011
+\begin{center}
+\small
+\begin{tabular}{lr}
+\hline
+\textbf{Metric} & \textbf{Value} \\
+\hline
+Mean Token F1 & 0.2011 \\
+Paper Hit Rate & 48.0\% \\
+Latency (excl.\ setup) & 0.911\,s / query \\
+Latency (incl.\ setup) & 1.020\,s / query \\
+\hline
+\end{tabular}
+\end{center}
 
-Mean Latency: 1.02s
 
-Hit rate: 48\%
+\subsection{Hardware, Runtime and Memory}
 
 The tests were conducted on a machine with the following specifications:
-RAM (GB): 15.85
-Processor: Intel(R) Core(TM) i7-8550U CPU @ 1.80GHz (4 cores, 8 logical processors)
-Available graphics cards: Radeon Pro WX 3100, Intel(R) UHD Graphics 620
+
+\begin{itemize}[before=\small, noitemsep, topsep=6pt]
+	\item RAM: 15.85 GB
+	\item Processor: Intel(R) Core(TM) i7-8550U CPU @ 1.80GHz (4 cores, 8 logical processors)
+	\item Available graphics cards: Radeon Pro WX 3100, Intel(R) UHD Graphics 620
+\end{itemize}
 
 Locally available code was run using Visual Studio Code version 1.150.0. The LLM model queries were performed using the Hugging Face API and the provided Qwen3.5-9B model. 
 
