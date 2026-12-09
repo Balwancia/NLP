@@ -251,8 +251,7 @@ DSPy \cite{dspy} is an opensource framework for programming—rather than prompt
 It helps build AI systems and optimize their prompts and weights—from simple classifiers to complex RAG pipelines and agents. DSPy stands for Declarative Self-improving Python. It can be used to Python code and then teach LM to deliver high-quality output. It compose programs with  primitives such as signatures, modules and optimizers. \cite{dspy_repo}
 
 \subsection{Revised state of the art}
-Table~\ref{tab:sota-comparison} synthesizes published retrieval, answer-quality, faithfulness, and efficiency numbers across our target benchmarks, extending the Phase-1 review with dataset-split annotations and Phase-2 Proof-of-Concept baseline.
-
+Table~\ref{tab:sota-comparison} synthesizes published retrieval, answer-quality, faithfulness, and efficiency numbers across our target benchmarks, extending the Phase-1 review with dataset-split annotations and Phase-2 Proof-of-Concept baseline. While foundational retriever and end-to-end RAG studies report standardized Recall@k and EM/F1 scores on QASPER, HotpotQA, and MuSiQue, evaluation frameworks as ARES, RAGAS report judge agreement rather than end-to-end QA accuracy, and orchestration systems (Haystack, RAGFlow) lack controlled cross-dataset benchmarks under matched components. Our initial BM25 + Qwen3.5-9B PoC on a 50-question QASPER subset ($0.2011$ Token F1, $48.0\%$ paper hit rate, $0.911\,\text{s}$ steady-state latency).
 \begin{table*}[t]
 \centering
 \small
