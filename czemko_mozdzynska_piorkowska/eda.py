@@ -487,6 +487,16 @@ def run_hotpotqa_eda(hp_train, hp_val, qwen_tok, bge_tok) -> dict:
         "leakage_df": leakage_df,
     }
 
+def _dist_string(series, names=None) -> str:
+    shares = series.value_counts(normalize=True) * 100
+    return " / ".join(f"{v:.1f}% {(names or {}).get(k, k)}" for k, v in shares.items())
+
+
+def _leak_string(leakage_df: pd.DataFrame, pair: str, artifact: str) -> str:
+    row = leakage_df[(leakage_df["split_pair"] == pair) & (leakage_df["artifact"] == artifact)].iloc[0]
+    return f"{int(row['overlap_count'])} ({row['leakage_pct']:.3f}%)"
+
+
 def build_cross_dataset_comparison(q_res: dict, hp_res: dict) -> pd.DataFrame:
     q_papers = q_res["papers_df"]
     q_paras = q_res["paras_df"]
@@ -512,13 +522,13 @@ def build_cross_dataset_comparison(q_res: dict, hp_res: dict) -> pd.DataFrame:
         },
         {
             "metric": "Evaluated Questions",
-            "QASPER": f"{len(q_qas)} (912 answerable + 93 unanswerable)",
+            "QASPER": f"{len(q_qas)} ({len(q_ans_only)} answerable + {len(q_qas) - len(q_ans_only)} unanswerable)",
             "HotpotQA": f"{len(hp_qas)} (stratified, seed=42)",
         },
         {
             "metric": "Pooled Corpus Size",
             "QASPER": f"{len(q_papers)} full papers ({len(q_paras)} paragraphs)",
-            "HotpotQA": f"{len(hp_paras)} unique paragraphs (from 1,500 raw)",
+            "HotpotQA": f"{len(hp_paras)} unique paragraphs (from {len(hp_res['raw_paras_df'])} raw)",
         },
         {
             "metric": "Estimated Chunks at size=512 (10% overlap)",
@@ -527,8 +537,8 @@ def build_cross_dataset_comparison(q_res: dict, hp_res: dict) -> pd.DataFrame:
         },
         {
             "metric": "Class / Reasoning Distribution",
-            "QASPER": "51.8% extr / 24.8% abstr / 14.1% y/n / 9.3% unans",
-            "HotpotQA": "80.0% bridge / 20.0% comparison (0% unans)",
+            "QASPER": _dist_string(q_qas["label"], {"extractive": "extr", "abstractive": "abstr", "yes/no": "y/n", "unanswerable": "unans"}),
+            "HotpotQA": _dist_string(hp_qas["type"]) + " (0% unans)",
         },
         {
             "metric": "Source Unit Length (BGE tokens: median / p95)",
@@ -562,8 +572,8 @@ def build_cross_dataset_comparison(q_res: dict, hp_res: dict) -> pd.DataFrame:
         },
         {
             "metric": "Train vs Eval Question Text Leakage",
-            "QASPER": "0 (0.000%)",
-            "HotpotQA": "0 (0.000%)",
+            "QASPER": _leak_string(q_res["leakage_df"], "train vs validation", "Normalized Question Text"),
+            "HotpotQA": _leak_string(hp_res["leakage_df"], "train vs val_sample_150", "Normalized Question Text"),
         },
     ]
     return pd.DataFrame(rows)
@@ -583,7 +593,7 @@ def generate_eda_plots(q_res: dict, hp_res: dict, out_dir: Path):
     for b, c in zip(bars, counts):
         ax.text(b.get_x() + b.get_width() / 2, c + 12, f"{c}\n({c/len(q_qas)*100:.1f}%)", ha="center", fontsize=9)
     ax.set_ylim(0, max(counts) + 95)
-    ax.set_title("A. QASPER Answer Class Distribution (n = 1,005)", fontweight="bold")
+    ax.set_title(f"A. QASPER Answer Class Distribution (n = {len(q_qas):,})", fontweight="bold")
     ax.set_ylabel("Questions")
 
     ax = axes[0, 1]
@@ -594,7 +604,7 @@ def generate_eda_plots(q_res: dict, hp_res: dict, out_dir: Path):
         linestyle="--",
         label=f"Median={q_papers['bge_tokens'].median():.0f}",
     )
-    ax.set_title("B. QASPER Paper Lengths (BGE Tokens, n = 281)", fontweight="bold")
+    ax.set_title(f"B. QASPER Paper Lengths (BGE Tokens, n = {len(q_papers)})", fontweight="bold")
     ax.set_xlabel("Tokens per Paper (clipped at 15,000)")
     ax.set_ylabel("Papers")
     ax.legend()
@@ -636,7 +646,7 @@ def generate_eda_plots(q_res: dict, hp_res: dict, out_dir: Path):
     for b, c in zip(bars, t_counts):
         ax.text(b.get_x() + b.get_width() / 2, c + 2, f"{c} ({c/len(hp_qas)*100:.1f}%)", ha="center", fontsize=9.5)
     ax.set_ylim(0, max(t_counts) + 22)
-    ax.set_title("A. Reasoning Types (n = 150, seed = 42)", fontweight="bold")
+    ax.set_title(f"A. Reasoning Types (n = {len(hp_qas)}, seed = {RANDOM_SEED})", fontweight="bold")
     ax.set_ylabel("Questions")
 
     ax = axes[1]
@@ -666,7 +676,7 @@ def generate_eda_plots(q_res: dict, hp_res: dict, out_dir: Path):
 
     ax = axes[0]
     ax.hist(q_ans_only["lexical_overlap"].dropna(), bins=20, alpha=0.68, label="QASPER (answerable)", color="#2b5c8f")
-    ax.hist(hp_qas["lexical_overlap"].dropna(), bins=20, alpha=0.68, label="HotpotQA (n = 150)", color="#e69f00")
+    ax.hist(hp_qas["lexical_overlap"].dropna(), bins=20, alpha=0.68, label=f"HotpotQA (n = {len(hp_qas)})", color="#e69f00")
     ax.set_title("A. Query-to-Evidence Content-Word Overlap", fontweight="bold")
     ax.set_xlabel("Fraction of Query Content Words in Gold Evidence")
     ax.set_ylabel("Questions")
