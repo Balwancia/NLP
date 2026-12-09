@@ -249,6 +249,38 @@ RAGFlow \cite{ragflow} is an open-source RAG engine based on deep document under
 DSPy \cite{dspy} is an opensource framework for programming—rather than prompting—language models.
 It helps build AI systems and optimize their prompts and weights—from simple classifiers to complex RAG pipelines and agents. DSPy stands for Declarative Self-improving Python. It can be used to Python code and then teach LM to deliver high-quality output. It compose programs with  primitives such as signatures, modules and optimizers. \cite{dspy_repo}
 
+\subsection{Revised state of the art}
+Table~\ref{tab:sota-comparison} synthesizes published retrieval, answer-quality, faithfulness, and efficiency numbers across our target benchmarks, extending the Phase-1 review with dataset-split annotations and Phase-2 Proof-of-Concept baseline.
+
+\begin{table*}[t]
+\centering
+\small
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{1.15}
+\caption{Extended state-of-the-art comparison across RAG architectures, evaluation judges, frameworks, and our Phase-2 PoC baseline, specifying dataset and split for every reported metric.}
+\label{tab:sota-comparison}
+\begin{tabular}{|p{0.23\textwidth}|p{0.18\textwidth}|p{0.13\textwidth}|p{0.14\textwidth}|p{0.22\textwidth}|}
+\hline
+\textbf{Work / System} & \textbf{Dataset \& Split} & \textbf{Retrieval} & \textbf{Answer (EM / F1)} & \textbf{Faithfulness / Latency} \\
+\hline
+LED-base (Dasigi et al., 2021) & QASPER (\texttt{test}) & 38.9 Evid.\ F1 & -- / 32.8 F1 & (full-doc baseline) \\
+Human Ceiling (Dasigi et al., 2021) & QASPER (\texttt{test}) & 55.1 Evid.\ F1 & -- / 60.9 F1 & Human reference \\
+\hline
+BiDAF++ Self-Attn (Yang et al., 2018) & HotpotQA (\texttt{distractor-dev}) & 59.0 Sup.\ F1 & 45.6 EM / 59.0 F1 & -- \\
+RAG-Sequence (Lewis et al., 2020) & HotpotQA (\texttt{open-test}) & -- & 25.4 EM / -- & (parametric + DPR) \\
+DPR (Karpukhin et al., 2020) & Natural Questions (\texttt{test}) & 78.4 R@20 & 41.5 EM / -- & $\sim 0.10\,\text{s}$ / query (retrieval) \\
+Select+Answer (Trivedi et al., 2022) & MuSiQue-Ans (\texttt{test}) & -- & 30.6 EM / 43.2 F1 & (multi-hop baseline) \\
+\hline
+DSPy Compiled (Khattab et al., 2024a) & HotpotQA (\texttt{dev}) & -- & 42.8 EM / -- & Prompt-compiled pipeline \\
+RAGAS (Es et al., 2024) & WikiEval (\texttt{eval}) & -- & -- & 0.95 faith.\ human agr.\ \\
+ARES (Saad-Falcon et al., 2024) & HotpotQA / NQ (\texttt{test}) & -- & -- & Outperforms RAGAS (PPI) \\
+RAGTruth (Niu et al., 2024) & RAGTruth QA (\texttt{test}) & -- & -- & 67.8\% human faithful rate \\
+\hline
+\textbf{Our PoC (BM25 + Qwen3.5-9B)} & \textbf{QASPER (\texttt{dev}, $n=50$)} & \textbf{48.0\% Paper Hit} & \textbf{-- / 0.2011 F1} & \textbf{0.911\,s steady (1.02\,s tot.)} \\
+\hline
+\end{tabular}
+\end{table*}
+
 \section{Data statement}
 The QASPER, HotpotQA, MuSiQue and RAGTruth are open-access datasets licensed. QASPER and MuSiQue are licensed under CC BY 4.0, HotpotQA under CC BY-SA 4.0 and RAGTruth under MIT.
 Because HotpotQA is governed by the CC BY-SA 4.0 license our public repository did not redistribute raw dataset files. It provides deterministic download and preprocessing scripts together with fixed question-ID split files. And other implementation will be distributed under CC BY-SA 4.0 or CC BY 4.0 depends on task. 
