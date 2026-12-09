@@ -3,9 +3,21 @@ from pipeline import rag_pipeline
 from evaluations import max_token_f1
 import time
 import json
+import os
+import psutil
+
+proc = psutil.Process(os.getpid())
+def get_rss_mb():
+    return proc.memory_info().rss / (1024 ** 2)
+mem_start = get_rss_mb()
+total_start_time = time.perf_counter()
 
 docs, qas = load_qasper_data(num_questions=50, seed=42)
 pipe = rag_pipeline(docs, top_matching=5)
+
+index_time = time.perf_counter() - total_start_time
+mem_after_index = get_rss_mb()
+
 records = []
 counter = 0
 
@@ -63,3 +75,14 @@ hit_rate = hit_sum / len(records)
 print(f"Mean Token F1: {mean_f1:.4f}")
 print(f"Mean Reply Time: {mean_reply_time:.2f}s")
 print(f"Hit Rate: {hit_rate:.4f}")
+
+
+
+mem_info = proc.memory_info()
+peak_bytes = getattr(mem_info, "peak_rss", getattr(mem_info, "peak_wset", mem_info.rss))
+peak_mem_mb = peak_bytes / (1024 ** 2)
+
+print(f"Setup and Data Loading Time: {index_time:.2f}s")
+print(f"Total Inference Time (over 50 questions): {reply_time_sum:.2f}s (On Average: {mean_reply_time:.2f}s per question)")
+print(f"RAM Baseline: {mem_start:.1f} MB, Post-Data Loading: {mem_after_index:.1f} MB ({mem_after_index - mem_start:.1f} MB added)")
+print(f"Peak Process RAM: {peak_mem_mb:.1f} MB")
